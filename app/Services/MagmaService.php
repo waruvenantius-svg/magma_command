@@ -28,11 +28,11 @@ class MagmaService
     {
         $this->appId = config('services.magma.app_id');
         $this->secretKey = config('services.magma.secret_key');
-        $this->apiBaseUrl = rtrim(config('services.magma.api_base_url', ''), '/');
+        $this->apiBaseUrl = rtrim(config('services.magma.api_base_url', 'https://vsi.esdm.go.id/data/api'), '/');
         $this->pollIntervalSeconds = (int) config('services.magma.poll_interval_seconds', 60);
         $this->http = new Client([
             'timeout' => 15,
-            'verify' => true,
+            'verify' => filter_var(env('MAGMA_VERIFY_SSL', 'true'), FILTER_VALIDATE_BOOLEAN),
         ]);
     }
 
@@ -60,24 +60,32 @@ class MagmaService
     protected function loginDanSimpanToken(): ?string
     {
         try {
-            $response = $this->http->post("{$this->apiBaseUrl}/auth/login", [
-                'json' => [
-                    'app_id' => $this->appId,
-                    'secret_key' => $this->secretKey,
-                ],
-            ]);
+            // MAGMA Open API v2: login via query params, not JSON body
+$response = $this->http->post("{$this->apiBaseUrl}/login/stakeholder", [
+            'query' => [
+                'app_id' => $this->appId,
+                'secret_key' => $this->secretKey,
+            ],
+            'headers' => [
+                'Accept' => 'application/json',
+            ],
+        ]);
 
             $data = json_decode($response->getBody()->getContents(), true);
 
-            if (!isset($data['access_token'])) {
-                Log::error('MAGMA API: respons login tidak memiliki access_token', $data);
+            if (!isset($data['token'])) {
+                Log::error('MAGMA API: respons login tidak memiliki token', $data);
                 return null;
             }
 
-            $token = $data['access_token'];
-            $ttl = (int) ($data['expires_in'] ?? 3600);
-            $expiredAt = Carbon::now()->addSeconds($ttl);
+            $token = $data['token'];
 
+            // expired_at adalah tanggal kadaluarsa (misal: 2028-04-09 00:00:00)
+            $expiredAt = isset($data['expired_at'])
+                ? Carbon::parse($data['expired_at'])
+                : Carbon::now()->addHours(23);
+
+            // Jangan login-ulang sebelum kedaluwarsa (maks 1x per jam per aturan kompetisi)
             Cache::put($this->cacheTokenKey, $token, $expiredAt);
             Cache::put($this->cacheTokenExpiredKey, $expiredAt, $expiredAt);
 
@@ -88,6 +96,7 @@ class MagmaService
             Log::error('MAGMA API: login gagal', [
                 'code' => $e->getCode(),
                 'message' => $e->getMessage(),
+                'response' => $e->getResponse() ? $e->getResponse()->getBody()->getContents() : null,
             ]);
             return null;
         } catch (\Throwable $e) {
@@ -112,43 +121,68 @@ class MagmaService
             return $cacheData;
         }
 
-        try {
-            $response = $this->http->get("{$this->apiBaseUrl}/gunung-api/{$kodeGunung}", [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token,
-                    'Accept' => 'application/json',
-                ],
-            ]);
+        // Coba beberapa endpoint pola yang mungkin untuk aktivitas gunung api
+        $endpoints = [
+            "/v2/volcano/activity-level/{$kodeGunung}",
+            "/v2/volcano/{$kodeGunung}",
+            "/v2/volcano/activity-level?volcode={$kodeGunung}",
+        ];
 
-            $data = json_decode($response->getBody()->getContents(), true);
+        $lastError = null;
 
-            $this->simpanLog($kodeGunung, "{$this->apiBaseUrl}/gunung-api/{$kodeGunung}", $data, 'api_magma');
+        foreach ($endpoints as $endpoint) {
+            try {
+                $response = $this->http->get("{$this->apiBaseUrl}{$endpoint}", [
+                    'headers' => [
+                        'Authorization' => 'Bearer ' . $token,
+                        'Accept' => 'application/json',
+                    ],
+                ]);
 
-            $hasil = $this->normalisasiResponsGunung($data);
-            Cache::put($cacheKey, $hasil, Carbon::now()->addMinutes(30));
+                $data = json_decode($response->getBody()->getContents(), true);
 
-            return $hasil;
-        } catch (RequestException $e) {
-            if ($e->getCode() === 401) {
-                Cache::forget($this->cacheTokenKey);
-                Cache::forget($this->cacheTokenExpiredKey);
-                return $this->ambilDataGunung($kodeGunung);
+                $this->simpanLog($kodeGunung, "{$this->apiBaseUrl}{$endpoint}", $data, 'api_magma');
+
+                $hasil = $this->normalisasiRespons($data, $kodeGunung);
+                Cache::put($cacheKey, $hasil, Carbon::now()->addMinutes(30));
+
+                return $hasil;
+            } catch (RequestException $e) {
+                $lastError = $e;
+                if ($e->getCode() === 401) {
+                    Cache::forget($this->cacheTokenKey);
+                    Cache::forget($this->cacheTokenExpiredKey);
+                    $token = $this->loginDanSimpanToken();
+                    if (!$token) {
+                        break;
+                    }
+                    continue; // coba endpoint lagi dengan token baru
+                }
+                if ($e->getCode() === 404) {
+                    continue; // coba endpoint berikutnya
+                }
+                Log::warning('MAGMA API: gagal mengambil data', [
+                    'kode' => $kodeGunung,
+                    'endpoint' => $endpoint,
+                    'code' => $e->getCode(),
+                    'message' => $e->getMessage(),
+                ]);
+            } catch (\Throwable $e) {
+                $lastError = $e;
+                Log::error('MAGMA API: error tak terduga', [
+                    'kode' => $kodeGunung,
+                    'endpoint' => $endpoint,
+                    'message' => $e->getMessage(),
+                ]);
             }
-
-            Log::warning('MAGMA API: gagal mengambil data, fallback ke cache/demo', [
-                'kode' => $kodeGunung,
-                'code' => $e->getCode(),
-                'message' => $e->getMessage(),
-            ]);
-
-            return $this->modeDemo($kodeGunung);
-        } catch (\Throwable $e) {
-            Log::error('MAGMA API: error tak terduga', [
-                'kode' => $kodeGunung,
-                'message' => $e->getMessage(),
-            ]);
-            return $this->modeDemo($kodeGunung);
         }
+
+        Log::warning('MAGMA API: semua endpoint gagal, fallback ke demo', [
+            'kode' => $kodeGunung,
+            'error' => $lastError?->getMessage() ?? 'unknown',
+        ]);
+
+        return $this->modeDemo($kodeGunung);
     }
 
     public function sinkronSemuaGunung(): array
@@ -224,19 +258,37 @@ class MagmaService
         ]);
     }
 
-    protected function normalisasiRespons(array $data): array
+    protected function normalisasiRespons(array $data, string $kodeGunung): array
     {
+        // API MAGMA v2 mungkin mengembalikan data dalam bentuk array 'data' atau langsung objek
+        $gunungData = $data['data'] ?? $data;
+
+        // Jika 'data' adalah array (list), ambil yang pertama yang cocok kode gunung
+        if (is_array($gunungData) && isset($gunungData[0])) {
+            $gunungData = $gunungData[0];
+        }
+
+        // Coba ekstrak dari nested 'volcano' jika ada
+        if (isset($gunungData['volcano']) && is_array($gunungData['volcano'])) {
+            $volcano = $gunungData['volcano'];
+            $kodeGunung = $volcano['code'] ?? $kodeGunung;
+            $namaGunung = $volcano['name'] ?? null;
+        } else {
+            $namaGunung = $gunungData['nama_gunung'] ?? $gunungData['name'] ?? null;
+        }
+
         return [
-            'kode_gunung' => $data['kode_gunung'] ?? null,
-            'nama_gunung' => $data['nama_gunung'] ?? null,
-            'level_aktivitas' => $data['level_aktivitas'] ?? null,
-            'status_teks' => $data['status_teks'] ?? null,
-            'laporan_ringkas_asli' => $data['laporan_ringkas_asli'] ?? null,
-            'rekomendasi_resmi' => $data['rekomendasi_resmi'] ?? null,
-            'radius_rekomendasi_km' => $data['radius_rekomendasi_km'] ?? null,
-            'waktu_data_magma' => $data['waktu_data_magma'] ?? null,
+            'kode_gunung' => $kodeGunung,
+            'nama_gunung' => $namaGunung,
+            'level_aktivitas' => $gunungData['level_aktivitas'] ?? $gunungData['activity_level'] ?? $gunungData['status'] ?? null,
+            'status_teks' => $gunungData['status_teks'] ?? $gunungData['status_text'] ?? $gunungData['keterangan'] ?? null,
+            'laporan_ringkas_asli' => $gunungData['laporan_ringkas_asli'] ?? $gunungData['summary'] ?? $gunungData['description'] ?? null,
+            'rekomendasi_resmi' => $gunungData['rekomendasi_resmi'] ?? $gunungData['recommendation'] ?? null,
+            'radius_rekomendasi_km' => $gunungData['radius_rekomendasi_km'] ?? $gunungData['radius_km'] ?? null,
+            'waktu_data_magma' => $gunungData['waktu_data_magma'] ?? $gunungData['date'] ?? $gunungData['updated_at'] ?? null,
             'waktu_ambil_terakhir' => now()->toISOString(),
             'status_cache' => 'segarkan',
+            'sumber_api' => 'magma_v2',
         ];
     }
 
@@ -286,8 +338,8 @@ class MagmaService
         $payload = json_encode([
             'title' => $judul,
             'body' => $isi,
-            'icon' => '/icon-192.png',
-            'badge' => '/icon-192.png',
+            'icon' => '/icon-192.svg',
+            'badge' => '/icon-192.svg',
             'url' => $url,
             'data' => [
                 'timestamp' => now()->toISOString(),
