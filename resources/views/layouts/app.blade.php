@@ -11,8 +11,9 @@
     <meta name="theme-color" content="#dc2626">
     
     <!-- Apple iOS PWA support -->
-    <link rel="apple-touch-icon" href="/icon-192.png">
-    <meta name="apple-mobile-web-app-capable" content="yes">
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg">
+    <link rel="apple-touch-icon" href="/icon-192.svg">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="MAGMA Command">
     
@@ -116,6 +117,10 @@
                 btn.disabled = false;
             }
 
+            function logStep(msg) {
+                console.log('[Push] ' + msg);
+            }
+
             if (!('PushManager' in window)) {
                 resetBtn('Browser tidak didukung', 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 btn.disabled = true;
@@ -126,7 +131,7 @@
             const vapidKey = '{{ config('services.vapid.public_key') ?? '' }}';
             if (!vapidKey || vapidKey === 'your_vapid_public_key') {
                 resetBtn('Kunci VAPID belum diatur', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
-                console.error('VAPID public key belum diatur di .env');
+                console.error('[Push] VAPID public key belum diatur di .env');
                 setTimeout(resetBtn, 3000);
                 return;
             }
@@ -135,21 +140,48 @@
             btn.disabled = true;
             btn.className = 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm cursor-not-allowed';
 
-            // Timeout 15 detik untuk seluruh proses
+            // Timeout total 15 detik
             timeoutId = setTimeout(() => {
                 resetBtn('Waktu habis', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
-                console.error('Timeout: aktivasi notifikasi melebihi 15 detik');
+                console.error('[Push] Timeout: aktivasi notifikasi melebihi 15 detik');
             }, 15000);
 
+            // Tunggu service worker aktif (maks 5 detik)
+            let swReady;
+            const swTimeout = setTimeout(() => {
+                swReady = null;
+                resetBtn('SW tidak aktif', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
+                console.error('[Push] Timeout: service worker tidak aktif dalam 5 detik');
+            }, 5000);
+
             navigator.serviceWorker.ready.then(function(reg) {
+                clearTimeout(swTimeout);
+                logStep('Service Worker siap: ' + reg.scope);
+                logStep('Controller: ' + (navigator.serviceWorker.controller ? navigator.serviceWorker.controller.state : 'null'));
+
                 if (!reg.pushManager) {
                     throw new Error('PushManager tidak tersedia pada service worker');
                 }
+
+                // Subscribe push (maks 5 detik)
+                const subTimeout = setTimeout(() => {
+                    throw new Error('Timeout: pushManager.subscribe melebihi 5 detik');
+                }, 5000);
+
                 return reg.pushManager.subscribe({
                     userVisibleOnly: true,
                     applicationServerKey: urlBase64ToUint8Array(vapidKey)
+                }).then(function(sub) {
+                    clearTimeout(subTimeout);
+                    logStep('Push subscription berhasil: ' + sub.endpoint.substring(0, 60) + '...');
+                    return sub;
                 });
             }).then(function(sub) {
+                // Kirim ke server (maks 5 detik)
+                const fetchTimeout = setTimeout(() => {
+                    throw new Error('Timeout: fetch ke /api/push/subscribe melebihi 5 detik');
+                }, 5000);
+
                 return fetch('/api/push/subscribe', {
                     method: 'POST',
                     headers: {
@@ -161,13 +193,16 @@
                         kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
                         kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
                     })
+                }).then(function(res) {
+                    clearTimeout(fetchTimeout);
+                    logStep('Server response: ' + res.status);
+                    if (!res.ok) {
+                        throw new Error('Server merespons ' + res.status);
+                    }
+                    return res.json();
                 });
-            }).then(function(res) {
-                if (!res.ok) {
-                    throw new Error('Server merespons ' + res.status);
-                }
-                return res.json();
             }).then(function(data) {
+                logStep('Server data: ' + JSON.stringify(data));
                 if (data.success) {
                     btn.innerHTML = 'Notifikasi Aktif';
                     btn.className = 'bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
@@ -176,7 +211,7 @@
                     throw new Error(data.message || 'Gagal dari server');
                 }
             }).catch(function(err) {
-                console.error('Push error:', err);
+                console.error('[Push] Error:', err);
                 resetBtn('Gagal: ' + (err.message || 'unknown'), 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 alert('Gagal mengaktifkan notifikasi: ' + err.message);
             }).finally(function() {

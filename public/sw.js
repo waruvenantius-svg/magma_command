@@ -50,8 +50,8 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
     const options = {
         body: 'Terdapat pembaruan status gunung api dari MAGMA Indonesia, PVMBG.',
-        icon: '/icon-192.png',
-        badge: '/icon-192.png',
+        icon: '/icon-192.svg',
+        badge: '/icon-192.svg',
         data: {
             timestamp: Date.now(),
             sumber: 'MAGMA Indonesia, PVMBG',
