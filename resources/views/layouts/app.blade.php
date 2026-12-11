@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{ $title ?? 'MAGMA Command' }} - Kesiapsiagaan Gunung Api</title>
+    <meta name="description" content="Sistem Web & PWA Kesiapsiagaan Masyarakat di Wilayah Berisiko Gunung Api - MAGMA Indonesia, PVMBG">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#dc2626">
+    
+    <!-- Apple iOS PWA support -->
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="MAGMA Command">
+    
+    <!-- Tailwind CSS (via CDN for demo; production should use compiled) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Alpine.js -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    
+    <!-- Leaflet.js -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    
+    <style>
+        [x-cloak] { display: none !important; }
+        .leaflet-container { height: 300px; width: 100%; border-radius: 0.75rem; }
+        .badge-level-waspada { background-color: #fbbf24; color: #78350f; }
+        .badge-level-siaga { background-color: #f97316; color: #ffffff; }
+        .badge-level-awas { background-color: #dc2626; color: #ffffff; }
+    </style>
+    
+    @stack('styles')
+</head>
+<body class="bg-gray-50 text-gray-900 font-sans antialiased">
+
+    <!-- Navigation / Header -->
+    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white font-bold text-lg">🌋</div>
+                    <span class="font-bold text-lg text-red-700 tracking-tight">MAGMA Command</span>
+                </div>
+                <div class="hidden md:flex items-center gap-6 text-sm text-gray-600">
+                    <span class="flex items-center gap-1">
+                        <span class="w-2 h-2 rounded-full {{ $online ?? true ? 'bg-green-500' : 'bg-gray-400' }}"></span>
+                        Online
+                    </span>
+                    <span>Sumber: MAGMA Indonesia, PVMBG</span>
+                </div>
+                <div class="flex items-center gap-3">
+                    <button onclick="daftarPush()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                        Aktifkan Notifikasi
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Disclaimer Banner (wajib di setiap layar) -->
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm max-w-7xl mx-auto">
+        <strong class="font-semibold">Disclaimer:</strong> Aplikasi ini <b>bukan</b> kanal peringatan resmi PVMBG. Data sumber: <b>MAGMA Indonesia, PVMBG</b>. Terjadilah kesiapsiagaan dan ikuti arahan otoritas setempat (BPBD/PVMBG).
+    </div>
+
+    <!-- In-App Alert Banner (untuk pembaruan baru saat online) -->
+    @if(session('alert'))
+    <div class="bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 text-sm max-w-7xl mx-auto mb-4">
+        <strong class="font-semibold">Peringatan baru:</strong> {{ session('alert') }}
+    </div>
+    @endif
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        @yield('content')
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-gray-200 bg-white mt-12 py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
+            <p>
+                © {{ now()->year }} MAGMA Command — Aplikasi Web & PWA Kesiapsiagaan Masyarakat.<br>
+                Data kebencanaan dari <strong>MAGMA Indonesia, PVMBG</strong>. Aplikasi ini bukan kanal peringatan resmi PVMBG.<br>
+                Komponen open source: Laravel, Tailwind CSS, Alpine.js, Leaflet.js, OpenStreetMap, minishlink/web-push.
+            </p>
+        </div>
+    </footer>
+
+    @stack('scripts')
+
+    <script>
+        // Service Worker registration
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/sw.js')
+                .then(function(reg) {
+                    console.log('SW registered:', reg);
+                })
+                .catch(function(err) {
+                    console.log('SW error:', err);
+                });
+        }
+
+        function daftarPush() {
+            if (!('PushManager' in window)) {
+                alert('Browser Anda tidak mendukung Web Push Notification.');
+                return;
+            }
+            navigator.serviceWorker.ready.then(function(reg) {
+                reg.pushManager.subscribe({
+                    userVisibleOnly: true,
+                    applicationServerKey: urlBase64ToUint8Array('{{ config('services.vapid.public_key') ?? '' }}')
+                }).then(function(sub) {
+                    return fetch('/api/push/subscribe', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            endpoint_push: sub.endpoint,
+                            kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
+                            kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
+                        })
+                    });
+                }).then(function(res) { return res.json(); })
+                .then(function(data) {
+                    if (data.success) {
+                        alert('Notifikasi berhasil diaktifkan!');
+                    } else {
+                        alert('Gagal mengaktifkan notifikasi.');
+                    }
+                }).catch(function(err) {
+                    console.error(err);
+                    alert('Gagal mendaftarkan notifikasi.');
+                });
+            });
+        }
+
+        function urlBase64ToUint8Array(base64String) {
+            const padding = '='.repeat((4 - base64String.length % 4) % 4);
+            const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+            const rawData = window.atob(base64);
+            return new Uint8Array([...rawData].map(char => char.charCodeAt(0)));
+        }
+    </script>
+</body>
+</html>
