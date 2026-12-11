@@ -34,9 +34,9 @@ class DatabaseSeeder extends Seeder
             'level_aktivitas' => 'waspada',
             'judul_awam' => 'Gunung Inerie masih aman, tetapi jaga waspada',
             'penjelasan_sederhana' => 'Gunung Inerie saat ini masih dalam kondisi normal. Tidak ada tanda-tanda bahwa gunung ini akan meletus segera. Tetapi, karena merupakan gunung api, kita perlu tetap waspada dan siap evakuasi jika ada tanda bahaya.',
-            'potensi_bahaya_awam' => 'Jika ada erupsi, bahaya utama bisa berupa abu vulkanik, gas berbunyi, dan material panas yang bisa menyebar ke sekitar gunung.',
+            'potensi_bahaya_awam' => 'Jika ada erupsi, bahaya utama bisa berupa abu vulkanik, gas vulkanik, dan material panas yang bisa menyebar ke sekitar gunung.',
             'checklist_kesiapsiagaan_json' => json_encode([
-                'Siapkan tas penurunan (gudang darurat) dengan pakaian, obat, makanan ringan, dan air minum untuk 3 hari.',
+                'Siapkan tas siaga darurat dengan pakaian, obat, makanan ringan, dan air minum untuk 3 hari.',
                 'Buat rute evakuasi terdekat dari rumah Anda ke titik kumpul aman.',
                 'Simpan kontak darurat (BPBD, PMI, petugas setempat) di telepon Anda.',
                 'Pastikan seluruh anggota keluarga tahu apa yang harus dilakukan jika ada peringatan.',
@@ -51,7 +51,7 @@ class DatabaseSeeder extends Seeder
             'penjelasan_sederhana' => 'Gunung Inerie menunjukkan tanda-tanda aktivitas yang meningkat. Warga di sekitar gunung perlu siap evakuasi kapan saja jika diberi instruksi oleh otoritas.',
             'potensi_bahaya_awam' => 'Abu vulkanik, panas panas, dan material meletus bisa menyebar. Hindari area dekat puncak gunung.',
             'checklist_kesiapsiagaan_json' => json_encode([
-                'Siapkan tas penurunan lengkap.',
+                'Siapkan tas siaga darurat lengkap.',
                 'Siapkan rencana tempat sementara untuk tinggal.',
                 'Hindari aktivitas di radius bahaya yang ditetapkan.',
                 'Ikuti info resmi dari PVMBG dan BPBD.',
@@ -66,7 +66,7 @@ class DatabaseSeeder extends Seeder
             'potensi_bahaya_awam' => 'Erupsi gunung api bisa mengeluarkan abu, gas panas, lava, dan material meletus yang sangat berbahaya.',
             'checklist_kesiapsiagaan_json' => json_encode([
                 'Segera evakuasi ke titik kumpul terdekat.',
-                'Bawa tas penurunan dan dokumen penting.',
+                'Bawa tas siaga darurat dan dokumen penting.',
                 'Jauhi area dekat puncak gunung.',
                 'Ikuti arahan petugas di lapangan.',
             ]),
@@ -100,14 +100,14 @@ class DatabaseSeeder extends Seeder
             'istilah' => 'Waspada',
             'kategori' => 'gunung_api',
             'arti_sederhana' => 'Status pertama yang berarti gunung api masih aman tetapi perlu dipantau lebih erat.',
-            'contoh_tindakan' => 'Tetap pantau info resmi, siapkan tas penurunan, jangan panik.',
+            'contoh_tindakan' => 'Tetap pantau info resmi, siapkan tas siaga darurat, jangan panik.',
         ]);
 
         IstilahKebencanaan::create([
             'istilah' => 'Siaga',
             'kategori' => 'gunung_api',
             'arti_sederhana' => 'Status yang berarti aktivitas meningkat, warga perlu siap evakuasi kapan saja.',
-            'contoh_tindakan' => 'Siapkan tas penurunan, identifikasi rute evakuasi, jaga kontak darurat.',
+            'contoh_tindakan' => 'Siapkan tas siaga darurat, identifikasi rute evakuasi, jaga kontak darurat.',
         ]);
 
         IstilahKebencanaan::create([

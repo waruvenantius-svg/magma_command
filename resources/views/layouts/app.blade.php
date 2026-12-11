@@ -64,7 +64,7 @@
 
     <!-- Disclaimer Banner (wajib di setiap layar) -->
     <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm max-w-7xl mx-auto">
-        <strong class="font-semibold">Disclaimer:</strong> Aplikasi ini <b>bukan</b> kanal peringatan resmi PVMBG. Data sumber: <b>MAGMA Indonesia, PVMBG</b>. Terjadilah kesiapsiagaan dan ikuti arahan otoritas setempat (BPBD/PVMBG).
+        <strong class="font-semibold">Disclaimer:</strong> Aplikasi ini <b>bukan</b> kanal peringatan resmi PVMBG. Data sumber: <b>MAGMA Indonesia, PVMBG</b>. Tingkatkan kesiapsiagaan dan ikuti arahan otoritas setempat (BPBD/PVMBG).
     </div>
 
     <!-- In-App Alert Banner (untuk pembaruan baru saat online) -->
