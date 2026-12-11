@@ -121,6 +121,12 @@
                 console.log('[Push] ' + msg);
             }
 
+            function timeoutPromise(ms, msg) {
+                return new Promise((_, reject) => {
+                    setTimeout(() => reject(new Error(msg)), ms);
+                });
+            }
+
             if (!('PushManager' in window)) {
                 resetBtn('Browser tidak didukung', 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 btn.disabled = true;
@@ -147,15 +153,10 @@
             }, 15000);
 
             // Tunggu service worker aktif (maks 5 detik)
-            let swReady;
-            const swTimeout = setTimeout(() => {
-                swReady = null;
-                resetBtn('SW tidak aktif', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
-                console.error('[Push] Timeout: service worker tidak aktif dalam 5 detik');
-            }, 5000);
-
-            navigator.serviceWorker.ready.then(function(reg) {
-                clearTimeout(swTimeout);
+            Promise.race([
+                navigator.serviceWorker.ready,
+                timeoutPromise(5000, 'Timeout: service worker tidak aktif dalam 5 detik')
+            ]).then(function(reg) {
                 logStep('Service Worker siap: ' + reg.scope);
                 logStep('Controller: ' + (navigator.serviceWorker.controller ? navigator.serviceWorker.controller.state : 'null'));
 
@@ -164,43 +165,38 @@
                 }
 
                 // Subscribe push (maks 5 detik)
-                const subTimeout = setTimeout(() => {
-                    throw new Error('Timeout: pushManager.subscribe melebihi 5 detik');
-                }, 5000);
-
-                return reg.pushManager.subscribe({
-                    userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array(vapidKey)
-                }).then(function(sub) {
-                    clearTimeout(subTimeout);
-                    logStep('Push subscription berhasil: ' + sub.endpoint.substring(0, 60) + '...');
-                    return sub;
-                });
+                return Promise.race([
+                    reg.pushManager.subscribe({
+                        userVisibleOnly: true,
+                        applicationServerKey: urlBase64ToUint8Array(vapidKey)
+                    }),
+                    timeoutPromise(5000, 'Timeout: pushManager.subscribe melebihi 5 detik')
+                ]);
             }).then(function(sub) {
-                // Kirim ke server (maks 5 detik)
-                const fetchTimeout = setTimeout(() => {
-                    throw new Error('Timeout: fetch ke /api/push/subscribe melebihi 5 detik');
-                }, 5000);
+                logStep('Push subscription berhasil: ' + sub.endpoint.substring(0, 60) + '...');
 
-                return fetch('/api/push/subscribe', {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                    },
-                    body: JSON.stringify({
-                        endpoint_push: sub.endpoint,
-                        kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
-                        kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
-                    })
-                }).then(function(res) {
-                    clearTimeout(fetchTimeout);
-                    logStep('Server response: ' + res.status);
-                    if (!res.ok) {
-                        throw new Error('Server merespons ' + res.status);
-                    }
-                    return res.json();
-                });
+                // Kirim ke server (maks 5 detik)
+                return Promise.race([
+                    fetch('/api/push/subscribe', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                        },
+                        body: JSON.stringify({
+                            endpoint_push: sub.endpoint,
+                            kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
+                            kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
+                        })
+                    }),
+                    timeoutPromise(5000, 'Timeout: fetch ke /api/push/subscribe melebihi 5 detik')
+                ]);
+            }).then(function(res) {
+                logStep('Server response: ' + res.status);
+                if (!res.ok) {
+                    throw new Error('Server merespons ' + res.status);
+                }
+                return res.json();
             }).then(function(data) {
                 logStep('Server data: ' + JSON.stringify(data));
                 if (data.success) {
