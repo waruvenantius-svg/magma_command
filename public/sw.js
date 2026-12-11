@@ -3,8 +3,9 @@ const OFFLINE_URL = '/';
 const CACHE_ASSETS = [
     '/',
     '/manifest.json',
-    '/icon-192.png',
-    '/icon-512.png',
+    '/icon-192.svg',
+    '/icon-512.svg',
+    '/favicon.svg',
     '/css/app.css',
     '/js/app.js',
 ];
@@ -12,7 +13,13 @@ const CACHE_ASSETS = [
 self.addEventListener('install', (event) => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(CACHE_ASSETS))
+            .then((cache) => {
+                return Promise.allSettled(
+                    CACHE_ASSETS.map((url) => cache.add(url).catch((err) => {
+                        console.warn('[SW] Gagal cache:', url, err.message);
+                    }))
+                );
+            })
             .then(() => self.skipWaiting())
     );
 });
