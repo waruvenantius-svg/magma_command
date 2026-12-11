@@ -2,14 +2,14 @@
 
 @section('title', 'Detail {{ $gunung->nama_gunung }} - MAGMA Command')
 
-@stack('styles')
+@push('styles')
 <style>
     .kartu-level { border-left: 4px solid; }
     .kartu-waspada { border-left-color: #fbbf24; }
     .kartu-siaga { border-left-color: #f97316; }
     .kartu-awas { border-left-color: #dc2626; }
 </style>
-@endsection
+@endpush
 
 @section('content')
 <div class="max-w-4xl mx-auto space-y-6">
