@@ -105,42 +105,79 @@
         }
 
         function daftarPush() {
+            const btn = document.querySelector('button[onclick="daftarPush()"]');
+            const originalText = btn.innerHTML;
+            
             if (!('PushManager' in window)) {
-                alert('Browser Anda tidak mendukung Web Push Notification.');
+                btn.innerHTML = 'Browser tidak didukung';
+                btn.className = 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                btn.disabled = true;
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                    btn.disabled = false;
+                }, 3000);
                 return;
             }
+
+            const vapidKey = '{{ config('services.vapid.public_key') ?? '' }}';
+            if (!vapidKey || vapidKey === 'your_vapid_public_key') {
+                btn.innerHTML = 'Kunci VAPID belum diatur';
+                btn.className = 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                }, 3000);
+                console.error('VAPID public key belum diatur di .env');
+                return;
+            }
+
+            btn.innerHTML = 'Memproses...';
+            btn.disabled = true;
+            btn.className = 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm cursor-not-allowed';
+
             navigator.serviceWorker.ready.then(function(reg) {
-                reg.pushManager.subscribe({
+                return reg.pushManager.subscribe({
                     userVisibleOnly: true,
-                    applicationServerKey: urlBase64ToUint8Array('{{ config('services.vapid.public_key') ?? '' }}')
-                }).then(function(sub) {
-                    return fetch('/api/push/subscribe', {
-                        method: 'POST',
-                        headers: {
-                            'Content-Type': 'application/json',
-                            'X-CSRF-TOKEN': '{{ csrf_token() }}'
-                        },
-                        body: JSON.stringify({
-                            endpoint_push: sub.endpoint,
-                            kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
-                            kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
-                        })
-                    });
-                }).then(function(res) { return res.json(); })
-                .then(function(data) {
-                    if (data.success) {
-                        alert('Notifikasi berhasil diaktifkan!');
-                    } else {
-                        alert('Gagal mengaktifkan notifikasi.');
-                    }
-                }).catch(function(err) {
-                    console.error(err);
-                    alert('Gagal mendaftarkan notifikasi.');
+                    applicationServerKey: urlBase64ToUint8Array(vapidKey)
                 });
+            }).then(function(sub) {
+                return fetch('/api/push/subscribe', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'X-CSRF-TOKEN': '{{ csrf_token() }}'
+                    },
+                    body: JSON.stringify({
+                        endpoint_push: sub.endpoint,
+                        kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
+                        kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
+                    })
+                });
+            }).then(function(res) { return res.json(); })
+            .then(function(data) {
+                if (data.success) {
+                    btn.innerHTML = 'Notifikasi Aktif';
+                    btn.className = 'bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                } else {
+                    throw new Error(data.message || 'Gagal dari server');
+                }
+            }).catch(function(err) {
+                console.error(err);
+                btn.innerHTML = 'Gagal Aktifkan';
+                btn.className = 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                alert('Gagal mengaktifkan notifikasi: ' + err.message);
+            }).finally(function() {
+                setTimeout(() => {
+                    btn.innerHTML = originalText;
+                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                    btn.disabled = false;
+                }, 2000);
             });
         }
 
         function urlBase64ToUint8Array(base64String) {
+            if (!base64String) throw new Error('VAPID key kosong');
             const padding = '='.repeat((4 - base64String.length % 4) % 4);
             const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
             const rawData = window.atob(base64);
