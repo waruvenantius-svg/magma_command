@@ -56,7 +56,7 @@ class MagmaController extends Controller
     public function push(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'endpoint_push' => 'required|url|unique:langganan_push,endpoint_push',
+            'endpoint_push' => 'required|url',
             'kunci_p256dh' => 'required|string',
             'kunci_auth' => 'required|string',
             'kabupaten_saat_ini' => 'nullable|string|max:100',
@@ -66,7 +66,11 @@ class MagmaController extends Controller
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['error' => $validator->errors()], 422);
+            return response()->json([
+                'success' => false,
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
+            ], 422);
         }
 
         RateLimiter::for('push-subscribe', function ($request) {
@@ -74,22 +78,27 @@ class MagmaController extends Controller
         });
 
         if (RateLimiter::tooManyAttempts('push-subscribe', $request->ip())) {
-            return response()->json(['error' => 'Terlalu banyak permintaan. Coba lagi nanti.'], 429);
+            return response()->json([
+                'success' => false,
+                'message' => 'Terlalu banyak permintaan. Coba lagi nanti.',
+            ], 429);
         }
 
         RateLimiter::hit('push-subscribe', $request->ip());
 
-        $langganan = LanggananPush::create([
-            'endpoint_push' => $request->endpoint_push,
-            'kunci_p256dh' => $request->kunci_p256dh,
-            'kunci_auth' => $request->kunci_auth,
-            'kabupaten_saat_ini' => $request->kabupaten_saat_ini,
-            'kabupaten_rumah' => $request->kabupaten_rumah,
-            'latitude_terakhir' => $request->latitude_terakhir,
-            'longitude_terakhir' => $request->longitude_terakhir,
-            'waktu_lokasi_terakhir' => now(),
-            'aktif' => true,
-        ]);
+        $langganan = LanggananPush::updateOrCreate(
+            ['endpoint_push' => $request->endpoint_push],
+            [
+                'kunci_p256dh' => $request->kunci_p256dh,
+                'kunci_auth' => $request->kunci_auth,
+                'kabupaten_saat_ini' => $request->kabupaten_saat_ini,
+                'kabupaten_rumah' => $request->kabupaten_rumah,
+                'latitude_terakhir' => $request->latitude_terakhir,
+                'longitude_terakhir' => $request->longitude_terakhir,
+                'waktu_lokasi_terakhir' => now(),
+                'aktif' => true,
+            ]
+        );
 
         return response()->json([
             'success' => true,
