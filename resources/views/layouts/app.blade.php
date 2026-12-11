@@ -107,28 +107,27 @@
         function daftarPush() {
             const btn = document.querySelector('button[onclick="daftarPush()"]');
             const originalText = btn.innerHTML;
-            
+            let timeoutId = null;
+
+            function resetBtn(text, cls) {
+                if (timeoutId) clearTimeout(timeoutId);
+                btn.innerHTML = text || originalText;
+                btn.className = cls || 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                btn.disabled = false;
+            }
+
             if (!('PushManager' in window)) {
-                btn.innerHTML = 'Browser tidak didukung';
-                btn.className = 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                resetBtn('Browser tidak didukung', 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 btn.disabled = true;
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
-                    btn.disabled = false;
-                }, 3000);
+                setTimeout(resetBtn, 3000);
                 return;
             }
 
             const vapidKey = '{{ config('services.vapid.public_key') ?? '' }}';
             if (!vapidKey || vapidKey === 'your_vapid_public_key') {
-                btn.innerHTML = 'Kunci VAPID belum diatur';
-                btn.className = 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
-                }, 3000);
+                resetBtn('Kunci VAPID belum diatur', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 console.error('VAPID public key belum diatur di .env');
+                setTimeout(resetBtn, 3000);
                 return;
             }
 
@@ -136,7 +135,16 @@
             btn.disabled = true;
             btn.className = 'bg-gray-400 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm cursor-not-allowed';
 
+            // Timeout 15 detik untuk seluruh proses
+            timeoutId = setTimeout(() => {
+                resetBtn('Waktu habis', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
+                console.error('Timeout: aktivasi notifikasi melebihi 15 detik');
+            }, 15000);
+
             navigator.serviceWorker.ready.then(function(reg) {
+                if (!reg.pushManager) {
+                    throw new Error('PushManager tidak tersedia pada service worker');
+                }
                 return reg.pushManager.subscribe({
                     userVisibleOnly: true,
                     applicationServerKey: urlBase64ToUint8Array(vapidKey)
@@ -154,25 +162,26 @@
                         kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
                     })
                 });
-            }).then(function(res) { return res.json(); })
-            .then(function(data) {
+            }).then(function(res) {
+                if (!res.ok) {
+                    throw new Error('Server merespons ' + res.status);
+                }
+                return res.json();
+            }).then(function(data) {
                 if (data.success) {
                     btn.innerHTML = 'Notifikasi Aktif';
                     btn.className = 'bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                    clearTimeout(timeoutId);
                 } else {
                     throw new Error(data.message || 'Gagal dari server');
                 }
             }).catch(function(err) {
-                console.error(err);
-                btn.innerHTML = 'Gagal Aktifkan';
-                btn.className = 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                console.error('Push error:', err);
+                resetBtn('Gagal: ' + (err.message || 'unknown'), 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 alert('Gagal mengaktifkan notifikasi: ' + err.message);
             }).finally(function() {
-                setTimeout(() => {
-                    btn.innerHTML = originalText;
-                    btn.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
-                    btn.disabled = false;
-                }, 2000);
+                if (!btn.disabled) return;
+                setTimeout(resetBtn, 2000);
             });
         }
 
