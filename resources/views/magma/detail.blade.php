@@ -36,6 +36,15 @@
         <a href="{{ route('magma.index') }}" class="text-sm text-red-600 hover:underline">&larr; Kembali ke Beranda</a>
     </div>
 
+    <div>
+        <label for="pilihGunungDetail" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Pilih gunung api lain</label>
+        <select id="pilihGunungDetail" class="w-full sm:max-w-md px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white">
+            @foreach($petaGunung as $g)
+            <option value="{{ $g['url'] }}" @selected($g['kode'] === $gunung->kode_gunung)>{{ $g['nama'] }} — {{ $g['kabupaten'] }}</option>
+            @endforeach
+        </select>
+    </div>
+
     <!-- Jarak dari posisi terakhir pengguna (dihitung di peramban) -->
     <div id="kartu-jarak" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-900">
         <p id="teks-jarak"></p>
@@ -46,7 +55,7 @@
         <div class="flex flex-col md:flex-row gap-4 items-end">
             <div class="kartu-level {{ strtolower($dataMagma['level_aktivitas'] ?? '') === 'awas' ? 'kartu-awas' : (strtolower($dataMagma['level_aktivitas'] ?? '') === 'siaga' ? 'kartu-siaga' : 'kartu-waspada') }} bg-white p-4 rounded-lg shadow-sm border border-gray-200">
                 <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Level Aktivitas</h3>
-                <p class="text-3xl font-bold uppercase text-gray-800 mt-1">{{ strtoupper($dataMagma['level_aktivitas'] ?? 'tidak diketahui') }}</p>
+                <p class="text-3xl font-bold uppercase text-gray-800 mt-1">{{ strtoupper($dataMagma['level_aktivitas'] ?? '') !== '' ? strtoupper($dataMagma['level_aktivitas']) : 'BELUM ADA DATA' }}</p>
             </div>
 
             <div class="flex-1 bg-gray-50 p-4 rounded-lg border border-gray-200 grid grid-cols-2 gap-4">
@@ -69,6 +78,14 @@
             </div>
         </div>
     </div>
+
+    @if(empty($dataMagma['level_aktivitas']))
+    <div class="bg-orange-50 border border-orange-200 text-orange-900 text-sm rounded-xl p-4 leading-relaxed">
+        <strong>Status resmi belum tersedia.</strong> MAGMA Command tidak menampilkan prakiraan maupun status
+        karangan. Kolom status akan terisi otomatis setelah sinkronisasi API MAGMA (PVMBG) berhasil.
+        Untuk informasi terkini, buka <span class="font-semibold">magma.esdm.go.id</span>.
+    </div>
+    @endif
 
     <!-- Rekomendasi -->
     <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
@@ -96,6 +113,13 @@
     <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Panduan Keselamatan (Bahasa Awam)</h2>
         
+        @if($panduanUmum ?? false)
+        <p class="text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg p-2.5 mb-3 leading-relaxed">
+            Panduan umum kesiapsiagaan. Status resmi gunung ini belum tersedia dari MAGMA Indonesia, PVMBG —
+            yang tampil di bawah bukan penyesuaian terhadap level aktivitas terkini.
+        </p>
+        @endif
+
         <h3 class="font-bold text-lg text-red-700 mb-2">{{ $panduan->judul_awam }}</h3>
         <p class="text-gray-700 mb-4">{{ $panduan->penjelasan_sederhana }}</p>
 
@@ -116,14 +140,50 @@
             </ul>
         </div>
     </div>
+    @else
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-2">Panduan Keselamatan (Bahasa Awam)</h2>
+        <p class="text-sm text-gray-600 leading-relaxed">
+            Panduan bahasa awam untuk gunung ini belum tersedia. Panduan disusun per level aktivitas, sehingga
+            baru bisa diisi setelah status resmi gunung diterima dari MAGMA Indonesia, PVMBG. Sementara itu,
+            Anda dapat membaca <a href="{{ route('magma.kamus') }}" class="text-red-600 underline">kamus istilah kebencanaan</a>.
+        </p>
+    </div>
     @endif
 
-    <!-- Titik Kumpul -->
-    @if($titikKumpul->count() > 0)
+    <!-- Informasi lokasi -->
     <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
-        <h2 class="text-lg font-bold text-gray-800 mb-4">Titik Kumpul di Sekitar {{ $gunung->nama_gunung }}</h2>
+        <h2 class="text-lg font-bold text-gray-800 mb-3">Informasi Lokasi</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase">Kabupaten</p>
+                <p class="text-gray-800">{{ $gunung->kabupaten }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase">Provinsi</p>
+                <p class="text-gray-800">{{ $gunung->provinsi }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase">Koordinat</p>
+                <p class="text-gray-800 angka">{{ $gunung->latitude }}, {{ $gunung->longitude }}</p>
+            </div>
+            <div>
+                <p class="text-xs font-semibold text-gray-500 uppercase">Kode gunung</p>
+                <p class="text-gray-800">{{ $gunung->kode_gunung }}</p>
+            </div>
+        </div>
+        <p class="text-xs text-gray-500 mt-3">
+            Untuk status dan rekomendasi resmi terbaru, buka
+            <a href="https://magma.esdm.go.id" target="_blank" rel="noopener" class="text-red-600 underline">MAGMA Indonesia, PVMBG</a>.
+        </p>
+    </div>
+
+    <!-- Peta & Titik Kumpul -->
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-3">Peta &amp; Titik Kumpul di Sekitar {{ $gunung->nama_gunung }}</h2>
         <div id="peta-detail" class="leaflet-container mb-4"></div>
 
+        @if($titikKumpul->count() > 0)
         <ul class="divide-y divide-gray-100">
             @foreach($titikKumpul as $titik)
             <li class="py-3">
@@ -141,8 +201,14 @@
             </li>
             @endforeach
         </ul>
+        @else
+        <p class="text-sm text-gray-600 leading-relaxed">
+            Belum ada titik kumpul yang terdata untuk gunung ini. Titik kumpul dan posko evakuasi dihimpun
+            bersama BPBD kabupaten setempat — bukan data yang disediakan API MAGMA — sehingga tidak dibuat
+            secara otomatis oleh aplikasi.
+        </p>
+        @endif
     </div>
-    @endif
 
     <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm rounded-lg mt-6">
         <strong>Penting:</strong> Aplikasi ini bukan kanal peringatan resmi PVMBG. Selalu ikuti arahan BPBD dan otoritas setempat.
@@ -154,6 +220,13 @@
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    var pilihGunung = document.getElementById('pilihGunungDetail');
+    if (pilihGunung) {
+        pilihGunung.addEventListener('change', function () {
+            if (pilihGunung.value) window.location.href = pilihGunung.value;
+        });
+    }
+
     var peta = L.map('peta-detail', { scrollWheelZoom: false }).setView([{{ $gunung->latitude }}, {{ $gunung->longitude }}], 11);
     
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {

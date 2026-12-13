@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<title>Dokumentasi Lengkap MAGMA Command 2026</title>
+<style>
+    @page { size: A4; margin: 2cm 2cm 2cm 2.2cm; }
+    body { font-family: "Calibri", "Segoe UI", sans-serif; font-size: 11pt; line-height: 1.5; color: #1f2937; margin: 0; }
+    h1 { font-size: 20pt; color: #991b1b; border-bottom: 3px solid #991b1b; padding-bottom: 6px; margin-top: 28px; page-break-after: avoid; }
+    h2 { font-size: 14pt; color: #7f1d1d; margin-top: 22px; margin-bottom: 8px; page-break-after: avoid; }
+    h3 { font-size: 12pt; color: #1f2937; margin-top: 16px; margin-bottom: 6px; page-break-after: avoid; }
+    p { margin: 0 0 8px 0; text-align: justify; }
+    ul, ol { margin: 6px 0 10px 22px; padding: 0; }
+    li { margin-bottom: 4px; }
+    code { font-family: "Consolas", monospace; font-size: 9.5pt; background: #f3f4f6; padding: 1px 4px; border-radius: 3px; }
+    pre { font-family: "Consolas", monospace; font-size: 9pt; background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #dc2626; padding: 10px 12px; border-radius: 4px; white-space: pre-wrap; line-height: 1.35; page-break-inside: avoid; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0 14px 0; font-size: 10pt; page-break-inside: avoid; }
+    th { background: #fee2e2; color: #7f1d1d; text-align: left; padding: 6px 8px; border: 1px solid #fca5a5; }
+    td { padding: 6px 8px; border: 1px solid #e5e7eb; vertical-align: top; }
+    .sampul { text-align: center; padding-top: 90px; page-break-after: always; }
+    .sampul .judul { font-size: 30pt; font-weight: bold; color: #991b1b; letter-spacing: 1px; }
+    .sampul .sub { font-size: 13pt; color: #374151; margin-top: 10px; }
+    .sampul .garis { width: 180px; height: 4px; background: #dc2626; margin: 22px auto; }
+    .sampul .meta { margin-top: 60px; font-size: 11pt; color: #4b5563; }
+    .kotak { background: #fffbeb; border: 1px solid #fcd34d; border-left: 5px solid #f59e0b; padding: 10px 14px; margin: 10px 0 14px 0; border-radius: 4px; }
+    .kotak-biru { background: #eff6ff; border: 1px solid #bfdbfe; border-left: 5px solid #2563eb; padding: 10px 14px; margin: 10px 0 14px 0; border-radius: 4px; }
+    .kecil { font-size: 9.5pt; color: #6b7280; }
+    .daftar-isi li { margin-bottom: 2px; }
+</style>
+</head>
+<body>
+
+<!-- ==================== SAMPUL ==================== -->
+<div class="sampul">
+    <div class="judul">MAGMA COMMAND</div>
+    <div class="garis"></div>
+    <div class="sub">Sistem Web &amp; Progressive Web App Kesiapsiagaan Masyarakat<br>di Wilayah Berisiko Bencana Geologi</div>
+    <div class="meta">
+        <p><strong>Dokumentasi Lengkap Sistem</strong></p>
+        <p>Latar belakang masalah, arsitektur, basis data, fitur, kode penting,<br>kepatuhan regulasi, dan hasil pengujian</p>
+        <p style="margin-top:40px">MAGMA API Hackathon 2026<br>PVMBG — Badan Geologi — Kementerian ESDM</p>
+        <p>Repositori: github.com/waruvenantius-svg/magma_command</p>
+        <p>13 Desember 2026</p>
+    </div>
+</div>
+
+<!-- ==================== DAFTAR ISI ==================== -->
+<h1>Daftar Isi</h1>
+<ol class="daftar-isi">
+    <li>Ringkasan Eksekutif</li>
+    <li>Latar Belakang Masalah</li>
+    <li>Tujuan, Sasaran Pengguna, dan Ruang Lingkup</li>
+    <li>Arsitektur Sistem</li>
+    <li>Basis Data</li>
+    <li>Fitur dan Tampilan Antarmuka</li>
+    <li>Kode Penting dan Penjelasannya</li>
+    <li>Kepatuhan terhadap Peraturan dan Ketentuan</li>
+    <li>Keamanan Sistem</li>
+    <li>Hasil Pengujian dan Kendala Nyata</li>
+    <li>Komponen Perangkat Lunak dan Lisensi</li>
+    <li>Instalasi, Konfigurasi, dan Penyebaran</li>
+    <li>Keberlanjutan dan Pengembangan Lanjutan</li>
+    <li>Lampiran</li>
+</ol>
+
+<!-- ==================== 1 ==================== -->
+<h1>1. Ringkasan Eksekutif</h1>
+<p><strong>MAGMA Command</strong> adalah aplikasi web dan <em>Progressive Web App</em> (PWA) yang membantu masyarakat di wilayah berisiko bencana geologi memahami informasi teknis MAGMA Indonesia tanpa harus menafsirkan sendiri istilah vulkanologi. Aplikasi menerjemahkan status gunung api ke bahasa sehari-hari, menyajikan langkah keselamatan yang dapat langsung dilakukan keluarga, menghitung jarak posisi pengguna ke gunung api dengan rumus Haversine, serta menunjukkan titik kumpul terdekat.</p>
+<p>Aplikasi dapat dibuka langsung dari peramban tanpa pemasangan APK, tanpa akun, tanpa login warga, dan tanpa SMS. Notifikasi memakai <em>Web Push</em> berbasis VAPID yang bekerja meskipun tab ditutup, dengan lapisan <em>Service Worker</em> sehingga data terakhir tetap terbaca ketika sinyal hilang.</p>
+<p>Data status, level aktivitas, dan rekomendasi resmi diambil dari API MAGMA dan ditampilkan apa adanya. Aplikasi tidak memprakirakan erupsi, tidak mengubah status, dan tidak menggunakan logo instansi resmi. Setiap layar mencantumkan sumber <strong>MAGMA Indonesia, PVMBG</strong>, waktu pembaruan data, serta keterangan tegas bahwa aplikasi ini bukan kanal peringatan resmi.</p>
+
+<div class="kotak">
+    <strong>Pernyataan kejujuran teknis:</strong> selama masa pengembangan, permintaan ke API MAGMA dari jaringan pengembang ditolak oleh mekanisme keamanan di sisi penyedia dengan respons <code>403 Forbidden</code> ("aktivitas mencurigakan"). Aplikasi karena itu didemonstrasikan dalam mode cache/demo yang diberi penanda jelas. Seluruh lapisan integrasi — autentikasi, penyimpanan token, cache, batas polling, pencatatan log, dan fallback — tetap diimplementasikan penuh dan siap berjalan begitu akses dari jaringan diizinkan penyedia.
+</div>
+
+<!-- ==================== 2 ==================== -->
+<h1>2. Latar Belakang Masalah</h1>
+
+<h2>2.1 Konteks</h2>
+<p>Indonesia berada di pertemuan tiga lempeng tektonik dan memiliki sekitar 127 gunung api aktif yang diawasi Pusat Vulkanologi dan Mitigasi Bencana Geologi (PVMBG). Informasi resmi tersedia melalui MAGMA Indonesia, tetapi penyajiannya ditujukan untuk pembaca yang memahami istilah vulkanologi: level aktivitas, radius rekomendasi, laporan kegempaan, dan status zona bahaya.</p>
+<p>Bagi warga yang tinggal di lereng gunung, informasi itu baru berguna bila sudah diterjemahkan menjadi keputusan: apakah harus mengungsi sekarang, ke mana, membawa apa, dan seberapa jauh rumah dari puncak.</p>
+
+<h2>2.2 Empat masalah konkret yang mendorong pembangunan sistem</h2>
+<ol>
+    <li><strong>Kesenjangan bahasa.</strong> Istilah seperti "status waspada", "radius rekomendasi 2 km", atau "awan panas guguran" tidak otomatis memberi tahu warga apa yang harus dilakukan. Pada situasi panik, informasi yang tidak dapat ditindaklanjuti cenderung diabaikan atau disalahpahami.</li>
+    <li><strong>Informasi tanpa konteks jarak.</strong> Warga tidak tahu seberapa jauh posisi mereka dari puncak dan dari titik kumpul. Tanpa angka jarak, keputusan evakuasi bergantung pada perkiraan.</li>
+    <li><strong>Keterbatasan jaringan.</strong> Wilayah lereng dan pesisir sering memiliki sinyal lemah atau hilang. Situs web biasa gagal dimuat justru pada saat paling dibutuhkan, dan aplikasi yang hanya daring menjadi tidak berguna.</li>
+    <li><strong>Warga yang sedang merantau.</strong> Banyak warga Nusa Tenggara Timur bekerja di Jawa atau Sulawesi. Mereka perlu tahu kondisi gunung di lokasi tempat mereka berada sekarang, sekaligus kondisi gunung di kampung halaman keluarga. Sistem yang hanya menyimpan lokasi pertama saat mendaftar akan gagal melayani kebutuhan ini.</li>
+</ol>
+
+<h2>2.3 Mengapa sistem ini dibangun, bukan sekadar menyalin MAGMA</h2>
+<p>MAGMA Indonesia tetap menjadi <strong>satu-satunya sumber status resmi</strong>. Yang dibangun di sini adalah lapisan pendamping di atasnya, dengan tiga nilai tambah yang tidak dimiliki situs sumber:</p>
+<ul>
+    <li><strong>Penerjemahan yang diberi label.</strong> Penjelasan bahasa awam, potensi bahaya, dan checklist keluarga dinyatakan sebagai materi edukasi aplikasi, bukan kutipan resmi — sehingga tidak mencampuri otoritas PVMBG.</li>
+    <li><strong>Konteks personal.</strong> Jarak ke gunung, urutan titik kumpul terdekat, dan dua konteks wilayah (lokasi sekarang dan wilayah rumah).</li>
+    <li><strong>Ketahanan sinyal.</strong> Data terakhir dan panduan tetap tersedia offline, dengan stempel waktu yang jujur agar data lama tidak disangka data terkini.</li>
+</ul>
+
+<!-- ==================== 3 ==================== -->
+<h1>3. Tujuan, Sasaran Pengguna, dan Ruang Lingkup</h1>
+
+<h2>3.1 Tujuan</h2>
+<ul>
+    <li>Menyajikan status gunung api resmi secara ringkas, apa adanya, dan berstempel waktu.</li>
+    <li>Menerjemahkan status tersebut menjadi panduan tindakan yang dapat dijalankan keluarga.</li>
+    <li>Memberi konteks jarak: posisi pengguna ke gunung api dan ke titik kumpul terdekat.</li>
+    <li>Mengirim pemberitahuan ke perangkat pengguna meski aplikasi tidak sedang dibuka.</li>
+    <li>Tetap dapat dibaca saat sinyal hilang, tanpa menyamarkan data lama sebagai data terkini.</li>
+</ul>
+
+<h2>3.2 Sasaran pengguna</h2>
+<p>Masyarakat umum dan keluarga di kabupaten/kota berisiko, termasuk warga yang sedang merantau. Tidak ada peran operator, tidak ada panel administrasi, dan tidak ada akun pengguna.</p>
+
+<h2>3.3 Ruang lingkup dan batasan yang diakui</h2>
+<ul>
+    <li><strong>MVP gunung api.</strong> Struktur data disiapkan untuk empat kelompok data MAGMA (gunung api, gempa bumi &amp; tsunami, gerakan tanah), namun yang diimplementasikan penuh adalah gunung api.</li>
+    <li><strong>Titik kumpul bersifat lokal.</strong> Data posko dan titik evakuasi tidak disediakan API MAGMA; sumbernya BPBD kabupaten/kota. Aplikasi tidak mengarang koordinat posko.</li>
+    <li><strong>Jarak garis lurus.</strong> Perhitungan memakai Haversine, bukan rute jalan.</li>
+    <li><strong>GPS hanya saat halaman aktif.</strong> Peramban tidak mengizinkan pelacakan latar belakang; ini dinyatakan terbuka di antarmuka.</li>
+    <li><strong>Web Push bergantung koneksi dan layanan push peramban/OS.</strong> Notifikasi dapat tertunda di area tanpa sinyal dan tidak menggantikan sirene maupun arahan BPBD.</li>
+</ul>
+
+<!-- ==================== 4 ==================== -->
+<h1>4. Arsitektur Sistem</h1>
+
+<h2>4.1 Gambaran umum</h2>
+<pre>┌────────────────────────────┐        HTTPS        ┌──────────────────────────┐
+│  Peramban / PWA (klien)    │ ──────────────────► │  Server aplikasi Laravel │
+│  Blade + Tailwind + Alpine │ ◄────────────────── │  Controller + Service    │
+│  Leaflet + Service Worker  │                     │  Cache + MySQL           │
+└────────────────────────────┘                     └────────────┬─────────────┘
+            ▲                                                    │ server-to-server
+            │ Web Push (VAPID)                                   ▼
+   ┌────────┴─────────┐                              ┌──────────────────────────┐
+   │ Layanan push OS  │                              │  API MAGMA (PVMBG)       │
+   │ FCM / Mozilla    │                              │  login + data gunung api │
+   └──────────────────┘                              └──────────────────────────┘</pre>
+
+<h2>4.2 Komponen</h2>
+<table>
+    <tr><th>Lapisan</th><th>Teknologi</th><th>Tanggung jawab</th></tr>
+    <tr><td>Antarmuka</td><td>Blade, Tailwind CSS, Alpine.js, JavaScript</td><td>Menyajikan status, panduan, peta, formulir wilayah, dan checklist</td></tr>
+    <tr><td>Peta</td><td>Leaflet.js + OpenStreetMap</td><td>Penanda gunung api, titik kumpul, posisi pengguna, garis jarak</td></tr>
+    <tr><td>PWA</td><td>Manifest + Service Worker</td><td>Cache halaman/aset, fallback offline, penerimaan push</td></tr>
+    <tr><td>Aplikasi</td><td>Laravel (PHP 8.3)</td><td>Routing, validasi, rate limit, orkestrasi data, pengiriman push</td></tr>
+    <tr><td>Integrasi</td><td>MagmaService + Guzzle</td><td>Autentikasi token, cache, polling, normalisasi, fallback</td></tr>
+    <tr><td>Data</td><td>MySQL/MariaDB</td><td>Enam tabel berbahasa Indonesia</td></tr>
+</table>
+
+<h2>4.3 Alur data status gunung api</h2>
+<ol>
+    <li>Pengguna membuka beranda. Controller meminta data untuk gunung fokus.</li>
+    <li><code>MagmaService</code> memeriksa token di cache. Bila belum ada atau kedaluwarsa, ia masuk ke <code>Cache::lock()</code> agar hanya satu proses yang melakukan login.</li>
+    <li>Token disimpan bersama <code>expired_at</code> sehingga login ulang tidak terjadi sebelum waktunya (batas penyedia: satu login per jam).</li>
+    <li>Data gunung diambil dari endpoint aktivitas. Respons dinormalisasi ke struktur internal, dicatat ke <code>log_api_magma</code>, lalu disimpan di cache.</li>
+    <li>Bila seluruh upaya gagal (jaringan, TLS, 403, timeout), layanan mengembalikan snapshot basis data dengan penanda <code>mode_demo</code>.</li>
+    <li>Antarmuka menampilkan badge <strong>MODE DEMO / CACHE</strong>, sumber "Cache Terakhir", dan waktu data — bukan menyamarkannya sebagai data terkini.</li>
+</ol>
+
+<h2>4.4 Alur Web Push</h2>
+<ol>
+    <li>Pengguna menekan <strong>Aktifkan Notifikasi</strong>. Peramban meminta izin, lalu menghasilkan <em>push subscription</em> (endpoint + kunci p256dh &amp; auth).</li>
+    <li>Langganan dikirim ke <code>POST /api/push/subscribe</code> bersama pilihan kabupaten dan posisi terakhir. Server menyimpannya pada tabel <code>langganan_push</code> dengan keunikan pada hash endpoint.</li>
+    <li>Server mengirim notifikasi melalui <code>minishlink/web-push</code> dengan kunci VAPID.</li>
+    <li>Service Worker menerima event <code>push</code> dan memunculkan notifikasi meski aplikasi tertutup.</li>
+    <li>Mengetuk notifikasi membuka halaman aplikasi terkait.</li>
+</ol>
+
+<!-- ==================== 5 ==================== -->
+<h1>5. Basis Data</h1>
+<p>Enam tabel utama, seluruh nama tabel dan kolom berbahasa Indonesia.</p>
+
+<h2>5.1 <code>gunung_api</code></h2>
+<p>Snapshot terbaru status gunung api beserta metadata waktu dan cache.</p>
+<table>
+    <tr><th>Kolom</th><th>Tipe</th><th>Keterangan</th></tr>
+    <tr><td>kode_gunung</td><td>string, unik</td><td>Kode internal aplikasi</td></tr>
+    <tr><td>nama_gunung, provinsi, kabupaten</td><td>string</td><td>Identitas dan wilayah administratif</td></tr>
+    <tr><td>latitude, longitude</td><td>decimal(10,7)</td><td>Koordinat puncak untuk perhitungan jarak</td></tr>
+    <tr><td>level_aktivitas</td><td>string, nullable</td><td>Normal / Waspada / Siaga / Awas; kosong bila belum ada data resmi</td></tr>
+    <tr><td>status_teks</td><td>text, nullable</td><td>Kalimat status dari sumber</td></tr>
+    <tr><td>laporan_ringkas_asli</td><td>text, nullable</td><td>Laporan ringkas apa adanya</td></tr>
+    <tr><td>rekomendasi_resmi</td><td>text, nullable</td><td>Rekomendasi resmi, tidak diparafrasekan</td></tr>
+    <tr><td>radius_rekomendasi_km</td><td>decimal(8,2), nullable</td><td>Radius acuan dari sumber</td></tr>
+    <tr><td>waktu_data_magma</td><td>timestamp, nullable</td><td>Waktu penerbitan data oleh sumber</td></tr>
+    <tr><td>waktu_ambil_terakhir</td><td>timestamp, nullable</td><td>Waktu sinkronisasi oleh aplikasi</td></tr>
+    <tr><td>status_cache</td><td>string(20)</td><td><code>segarkan</code>, <code>demo</code>, <code>belum_ada_data</code></td></tr>
+</table>
+
+<h2>5.2 <code>log_api_magma</code></h2>
+<p>Riwayat pengambilan API dan cadangan data untuk mode demo: <code>gunung_api_id</code> (FK), <code>endpoint</code>, <code>respons_json</code>, <code>sumber_data</code> (<code>api_magma</code> / <code>mode_demo</code>), <code>waktu_data_magma</code>, <code>waktu_ambil</code>.</p>
+
+<h2>5.3 <code>panduan_bahasa_awam</code></h2>
+<p>Penjelasan bahasa sehari-hari per level aktivitas: <code>gunung_api_id</code> (FK), <code>level_aktivitas</code>, <code>judul_awam</code>, <code>penjelasan_sederhana</code>, <code>potensi_bahaya_awam</code>, <code>checklist_kesiapsiagaan_json</code>.</p>
+
+<h2>5.4 <code>istilah_kebencanaan</code></h2>
+<p>Kamus istilah: <code>istilah</code>, <code>kategori</code> (<code>gunung_api</code> / <code>gempa_tsunami</code> / <code>gerakan_tanah</code>), <code>arti_sederhana</code>, <code>contoh_tindakan</code>.</p>
+
+<h2>5.5 <code>titik_kumpul</code></h2>
+<p>Daftar titik kumpul/posko: <code>gunung_api_id</code> (FK), <code>nama_lokasi</code>, <code>desa_kecamatan</code>, <code>kabupaten</code>, <code>jenis_lokasi</code>, <code>kapasitas_estimasi</code>, <code>latitude</code>, <code>longitude</code>, <code>keterangan_akses</code>.</p>
+
+<h2>5.6 <code>langganan_push</code></h2>
+<p>Token subscription peramban dan preferensi wilayah: <code>endpoint_push</code> (TEXT), <code>endpoint_push_hash</code> (unik, SHA-256), <code>kunci_p256dh</code>, <code>kunci_auth</code>, <code>kabupaten_saat_ini</code>, <code>kabupaten_rumah</code>, <code>latitude_terakhir</code>, <code>longitude_terakhir</code>, <code>waktu_lokasi_terakhir</code>, <code>aktif</code>.</p>
+
+<div class="kotak-biru">
+    <strong>Catatan desain:</strong> endpoint Web Push dari Chrome dapat melebihi 255 karakter, sehingga kolom diubah menjadi <code>TEXT</code> dan keunikannya dipindahkan ke hash SHA-256. Kolom <code>TEXT</code> tidak dapat diindeks langsung di MySQL, sehingga pendekatan hash adalah kompromi yang tepat antara keunikan dan kapasitas.
+</div>
+
+<!-- ==================== 6 ==================== -->
+<h1>6. Fitur dan Tampilan Antarmuka</h1>
+
+<h2>6.1 Kerangka layar (layout)</h2>
+<ul>
+    <li><strong>Bilah atas:</strong> nama aplikasi, indikator koneksi daring/luring, tautan Kamus dan Tentang, tombol Aktifkan Notifikasi. Responsif: label tombol dipendekkan menjadi "Notifikasi" pada layar di bawah 640 px agar tidak meluber pada perangkat 360 px.</li>
+    <li><strong>Banner disclaimer:</strong> selalu tampil di setiap halaman, menyatakan aplikasi bukan kanal peringatan resmi PVMBG dan menyebut sumber data.</li>
+    <li><strong>Banner peringatan baru:</strong> muncul bila ada pesan pembaruan yang belum dibaca setelah aplikasi kembali daring.</li>
+    <li><strong>Footer:</strong> hak cipta, atribusi sumber, dan daftar komponen open source.</li>
+</ul>
+
+<h2>6.2 Halaman Beranda</h2>
+<ul>
+    <li><strong>Banner mode offline:</strong> muncul otomatis saat perangkat kehilangan koneksi, menjelaskan bahwa data yang tampil adalah salinan terakhir, dengan tombol Muat Ulang.</li>
+    <li><strong>Kartu status gunung fokus:</strong> nama gunung, kabupaten/provinsi, level aktivitas berwarna (waspada kuning, siaga oranye, awas merah), waktu data sumber dalam WIB, waktu sinkronisasi dalam WITA, sumber data, dan badge <strong>MODE DEMO / CACHE</strong> bila berlaku.</li>
+    <li><strong>Pemilih gunung api:</strong> daftar seluruh gunung dalam basis data; memilih satu gunung langsung membuka halaman keterangannya.</li>
+    <li><strong>Rekomendasi resmi:</strong> ditampilkan apa adanya, disertai keterangan bahwa aplikasi tidak mengubah maupun memprakirakan status.</li>
+    <li><strong>Wilayah yang dipantau:</strong> dua pilihan — kabupaten saat ini dan kabupaten rumah — dengan opsi menulis manual bila kabupaten tidak ada dalam daftar. Pilihan disimpan di perangkat dan dikirim bersama langganan push.</li>
+    <li><strong>Deteksi lokasi:</strong> tombol Deteksi Lokasi Saya dan Muat Ulang Data; menampilkan koordinat, akurasi dalam meter, dan waktu pembaruan; menjelaskan batasan GPS peramban secara terbuka.</li>
+    <li><strong>Gunung api terdekat:</strong> tiga gunung terdekat dari posisi pengguna, lengkap dengan jarak dan level aktivitas.</li>
+    <li><strong>Laporan ringkas dari sumber:</strong> kutipan laporan asli bila tersedia.</li>
+    <li><strong>Panduan keselamatan bahasa awam:</strong> judul, penjelasan sederhana, potensi bahaya, dan checklist keluarga yang dapat dicentang. Bila level resmi belum tersedia, panduan diberi label "panduan umum".</li>
+    <li><strong>Checklist kesiapsiagaan:</strong> setiap butir dapat dicentang, tersimpan di perangkat, dengan indikator "3 / 5 selesai" yang berubah hijau saat tuntas.</li>
+    <li><strong>Notifikasi Web Push:</strong> status langganan perangkat, tombol Kirim Notifikasi Uji (hanya ke perangkat itu sendiri, dibatasi tiga kali per menit), dan penjelasan syarat HTTPS.</li>
+    <li><strong>Titik kumpul terdekat:</strong> peta Leaflet dengan penanda pengguna, gunung, dan titik kumpul; garis putus-putus ke titik kumpul terdekat; daftar terurut jarak dengan nama, desa/kecamatan, jenis, kapasitas, dan jarak.</li>
+    <li><strong>Catatan cakupan wilayah:</strong> menjelaskan kabupaten asal data titik kumpul dan jaraknya dari posisi pengguna; bila lebih dari 100 km, aplikasi menyatakan daftar mungkin tidak relevan dan mengarahkan ke BPBD setempat.</li>
+</ul>
+
+<h2>6.3 Halaman Detail Gunung Api</h2>
+<ul>
+    <li>Judul, kabupaten/provinsi, dan tautan kembali ke beranda.</li>
+    <li>Pemilih gunung api lain untuk berpindah tanpa kembali ke beranda.</li>
+    <li>Kartu jarak dari posisi terakhir pengguna (dihitung di peramban), bila posisi tersimpan.</li>
+    <li>Kartu status: level, waktu data, waktu sinkronisasi, badge mode demo.</li>
+    <li>Kotak peringatan bila status resmi belum tersedia, menjelaskan bahwa aplikasi tidak menampilkan prakiraan dan mengarahkan ke sumber resmi.</li>
+    <li>Rekomendasi resmi dan laporan ringkas asli.</li>
+    <li>Panduan keselamatan dan checklist; bila belum ada, ditampilkan penjelasan disertai tautan ke kamus.</li>
+    <li>Kartu Informasi Lokasi: kabupaten, provinsi, koordinat, kode gunung, dan tautan ke MAGMA Indonesia.</li>
+    <li>Peta dan daftar titik kumpul; peta selalu tampil walau daftar kosong, dengan penjelasan bahwa data titik kumpul dihimpun bersama BPBD.</li>
+</ul>
+
+<h2>6.4 Halaman Kamus Istilah</h2>
+<p>Istilah kebencanaan dikelompokkan ke tiga kategori: gunung api, gempa bumi &amp; tsunami, dan gerakan tanah. Setiap istilah memuat arti sederhana dan contoh tindakan. Halaman ditutup dengan penegasan bahwa seluruh penjelasan adalah edukasi aplikasi, bukan kutipan resmi PVMBG.</p>
+
+<h2>6.5 Halaman Tentang</h2>
+<p>Menjelaskan sumber data dan atribusi, alur data, batasan sistem, kebijakan privasi, daftar komponen open source beserta lisensinya, catatan penggunaan asisten AI, tautan repositori, serta pernyataan bahwa aplikasi bukan kanal peringatan resmi.</p>
+
+<h2>6.6 Perilaku PWA dan offline</h2>
+<ul>
+    <li><strong>Manifest:</strong> nama, ikon, warna tema, mode <code>standalone</code>, orientasi, dan cakupan.</li>
+    <li><strong>Service Worker:</strong> strategi <em>network-first</em> untuk navigasi, <em>stale-while-revalidate</em> untuk aset statis, dan <em>network-first dengan cadangan cache</em> untuk API.</li>
+    <li><strong>Halaman offline:</strong> bila halaman belum pernah dibuka dan jaringan mati, ditampilkan halaman penjelasan yang tetap memuat atribusi sumber.</li>
+    <li><strong>Indikator koneksi:</strong> berubah dari Online menjadi Offline secara langsung pada bilah atas.</li>
+</ul>
+
+<h2>6.7 Notifikasi</h2>
+<ul>
+    <li><strong>Notifikasi latar belakang:</strong> diterima Service Worker meski tab ditutup; judul, isi, dan tautan tujuan diatur server.</li>
+    <li><strong>Notifikasi uji:</strong> dikirim hanya ke endpoint milik perangkat peminta, dengan pembatas tiga permintaan per menit.</li>
+    <li><strong>Penargetan wilayah:</strong> pengiriman dapat dibatasi pada kabupaten tertentu melalui perintah <code>push:send --kabupaten</code>.</li>
+</ul>
+
+<!-- ==================== 7 ==================== -->
+<h1>7. Kode Penting dan Penjelasannya</h1>
+
+<h2>7.1 Rute aplikasi</h2>
+<pre>Route::get('/', [MagmaController::class, 'index'])-&gt;name('magma.index');
+Route::get('/gunung/{kodeGunung}', [MagmaController::class, 'detail'])-&gt;name('magma.detail');
+Route::get('/kamus', [MagmaController::class, 'kamus'])-&gt;name('magma.kamus');
+Route::get('/tentang', [MagmaController::class, 'tentang'])-&gt;name('magma.tentang');
+
+Route::prefix('api')-&gt;group(function () {
+    Route::post('/push/subscribe', [MagmaController::class, 'push']);
+    Route::post('/push/update-lokasi', [MagmaController::class, 'updateLokasi']);
+    Route::post('/push/uji', [MagmaController::class, 'ujiPush']);
+});</pre>
+
+<h2>7.2 Autentikasi token dengan cache lock</h2>
+<pre>public function ensureToken(): ?string
+{
+    $token = Cache::get($this-&gt;cacheTokenKey);
+    $expiredAt = Cache::get($this-&gt;cacheTokenExpiredKey);
+
+    if ($token &amp;&amp; $expiredAt &amp;&amp; Carbon::parse($expiredAt)-&gt;isFuture()) {
+        return $token;
+    }
+
+    return Cache::lock($this-&gt;lockKey, 10)-&gt;block(5, function () {
+        // periksa ulang di dalam lock: proses lain mungkin sudah login
+        $token = Cache::get($this-&gt;cacheTokenKey);
+        $expiredAt = Cache::get($this-&gt;cacheTokenExpiredKey);
+
+        if ($token &amp;&amp; $expiredAt &amp;&amp; Carbon::parse($expiredAt)-&gt;isFuture()) {
+            return $token;
+        }
+
+        return $this-&gt;loginDanSimpanToken();
+    });
+}</pre>
+<p>Kunci desain: permintaan autentikasi dibatasi satu per jam oleh penyedia. Pemeriksaan ganda di dalam lock mencegah dua proses login bersamaan ketika halaman dibuka oleh beberapa pengunjung pada saat yang sama.</p>
+
+<h2>7.3 Pengambilan data dengan fallback</h2>
+<pre>public function ambilDataGunung(string $kodeGunung): array
+{
+    $token = $this-&gt;ensureToken();
+    if (!$token) {
+        return $this-&gt;modeDemo($kodeGunung);
+    }
+
+    $cacheData = Cache::get($this-&gt;cacheDataPrefix . $kodeGunung);
+    if ($cacheData &amp;&amp; $this-&gt;masihSegar($cacheData)) {
+        return $cacheData;
+    }
+
+    foreach ($this-&gt;endpoints as $endpoint) { /* ... */ }
+
+    // seluruh endpoint gagal -&gt; snapshot basis data, bukan halaman error
+    return $this-&gt;modeDemo($kodeGunung);
+}</pre>
+<p>Tidak ada jalur yang berakhir pada halaman 500. Kegagalan selalu berujung pada data tersimpan dengan penanda mode demo, sehingga warga tetap melihat informasi terakhir beserta waktunya.</p>
+
+<h2>7.4 Kerangka HTTP dengan peta IP (khusus jaringan bermasalah)</h2>
+<pre>$opsiCurl = [];
+
+$petaResolve = trim((string) config('services.magma.curl_resolve', ''));
+if ($petaResolve !== '') {
+    $opsiCurl[CURLOPT_RESOLVE] = array_values(array_filter(
+        array_map('trim', explode(',', $petaResolve))
+    ));
+}
+
+$this-&gt;http = new Client([
+    'timeout' =&gt; 15,
+    'verify' =&gt; filter_var(config('services.magma.verify_ssl', true), FILTER_VALIDATE_BOOLEAN),
+    'force_ip_resolve' =&gt; 'v4',
+    'curl' =&gt; $opsiCurl,
+    'headers' =&gt; [
+        'User-Agent' =&gt; 'MAGMACommand/1.0 (Hackathon PVMBG 2026)',
+        'Accept' =&gt; 'application/json',
+    ],
+]);</pre>
+<p>Bagian ini opsional dan kosong pada jaringan normal. Fungsinya mengatasi lingkungan pengembangan yang resolver cURL-nya gagal, tanpa mengubah perilaku di lingkungan produksi.</p>
+
+<h2>7.5 Endpoint publik dengan validasi dan pembatas laju</h2>
+<pre>private function terlaluSering(string $aksi, int $maksimalPerMenit): bool
+{
+    $kunci = $aksi . ':' . request()-&gt;ip();
+
+    try {
+        if (RateLimiter::tooManyAttempts($kunci, $maksimalPerMenit)) {
+            return true;
+        }
+        RateLimiter::hit($kunci, 60);
+    } catch (\Throwable $e) {
+        report($e);
+        return false; // cache bermasalah tidak boleh menjatuhkan endpoint
+    }
+
+    return false;
+}</pre>
+<p>Batas: pendaftaran langganan 10 permintaan/menit, pembaruan lokasi 30/menit, notifikasi uji 3/menit — semuanya per alamat IP. Endpoint juga memvalidasi format URL, panjang kolom, serta rentang lintang dan bujur.</p>
+
+<h2>7.6 Perhitungan jarak Haversine (sisi klien)</h2>
+<pre>function haversine(lat1, lng1, lat2, lng2) {
+    var R = 6371; // km
+    var dLat = (lat2 - lat1) * Math.PI / 180;
+    var dLng = (lng2 - lng1) * Math.PI / 180;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}</pre>
+<p>Perhitungan dilakukan di perangkat, bukan di server, sehingga tetap bekerja saat offline dan tidak membebani API. Daftar titik kumpul diurutkan naik berdasarkan hasil fungsi ini.</p>
+
+<h2>7.7 Checklist tersimpan lokal</h2>
+<pre>function kunciChecklist() {
+    return 'magma:checklist:' + (KODE_GUNUNG || 'umum') + ':' + (LEVEL_GUNUNG || 'umum');
+}
+
+function muatChecklist() {
+    var tersimpan = {};
+    try { tersimpan = JSON.parse(bacaPenyimpanan(kunciChecklist(), '{}')) || {}; } catch (e) { tersimpan = {}; }
+
+    document.querySelectorAll('.checklist-item').forEach(function (el) {
+        el.checked = tersimpan[el.getAttribute('data-indeks')] === true;
+        el.addEventListener('change', function () {
+            tersimpan[el.getAttribute('data-indeks')] = el.checked;
+            simpanPenyimpanan(kunciChecklist(), JSON.stringify(tersimpan));
+            perbaruiProgres();
+        });
+    });
+}</pre>
+<p>Kunci penyimpanan memuat kode gunung dan level, sehingga checklist antar gunung tidak saling menimpa. Tidak ada data ini yang dikirim ke server.</p>
+
+<h2>7.8 Service Worker</h2>
+<pre>self.addEventListener('fetch', (event) =&gt; {
+    const request = event.request;
+    if (request.method !== 'GET') return;
+
+    const url = new URL(request.url);
+    if (url.origin !== self.location.origin) return;
+
+    if (request.mode === 'navigate') {
+        event.respondWith(strategiNavigasi(request));   // network-first
+        return;
+    }
+    if (url.pathname.startsWith('/api/')) {
+        event.respondWith(strategiApi(request));        // network-first + cache
+        return;
+    }
+    event.respondWith(strategiStatis(request));         // cache-first
+});</pre>
+<p>Strategi dipilih per jenis permintaan agar halaman tidak pernah tersaji basi tanpa disadari, sementara aset statis tetap cepat dan tersedia offline.</p>
+
+<h2>7.9 Pengiriman Web Push</h2>
+<pre>$laporan = $webPush-&gt;sendOneNotification($subscription, $payload);
+$respons = $laporan-&gt;getResponse();
+
+$hasil[] = [
+    'endpoint'    =&gt; $sub-&gt;endpoint_push,
+    'status_code' =&gt; $respons ? $respons-&gt;getStatusCode() : 0,
+    'berhasil'    =&gt; $laporan-&gt;isSuccess(),
+    'alasan'      =&gt; $laporan-&gt;getReason(),
+];</pre>
+<p>Pustaka <code>web-push</code> v11 tidak menyediakan <code>sendNotification()</code>; pemakaian yang benar adalah <code>sendOneNotification()</code>. Setiap kegagalan per perangkat dicatat tanpa menghentikan pengiriman ke perangkat lain.</p>
+
+<h2>7.10 Perintah konsol</h2>
+<table>
+    <tr><th>Perintah</th><th>Fungsi</th></tr>
+    <tr><td><code>php artisan magma:sync --all</code></td><td>Sinkronisasi seluruh gunung api dari API</td></tr>
+    <tr><td><code>php artisan magma:sync --kode=INERIE001</code></td><td>Sinkronisasi satu gunung</td></tr>
+    <tr><td><code>php artisan push:send "judul" "isi" --kabupaten=Ngada</code></td><td>Kirim notifikasi, dapat dibatasi per kabupaten</td></tr>
+    <tr><td><code>php artisan magma:bersihkan-demo</code></td><td>Hapus status hasil seeder demo, sisakan data lokasi</td></tr>
+    <tr><td><code>php artisan web-push:vapid-keys</code></td><td>Membuat pasangan kunci VAPID</td></tr>
+</table>
+
+<!-- ==================== 8 ==================== -->
+<h1>8. Kepatuhan terhadap Peraturan dan Ketentuan</h1>
+<table>
+    <tr><th>Ketentuan</th><th>Implementasi</th></tr>
+    <tr><td>Atribusi sumber pada setiap tampilan (Ketentuan Teknis 8.1)</td><td>Banner disclaimer di seluruh halaman, atribusi pada kartu status, footer, dan payload notifikasi</td></tr>
+    <tr><td>Status dan level sesuai sumber resmi (8.2–8.3)</td><td>Nilai disalin dari respons API tanpa perubahan; tidak ada prakiraan; level kosong ditampilkan "belum ada data"</td></tr>
+    <tr><td>Cache berstempel waktu, tidak menyamar sebagai terkini (8.4)</td><td>Setiap kartu menampilkan waktu data sumber dan waktu sinkronisasi; badge mode demo/cache</td></tr>
+    <tr><td>Larangan logo instansi (8.5)</td><td>Tidak ada logo PVMBG, Badan Geologi, maupun Kementerian ESDM; ikon aplikasi dibuat sendiri</td></tr>
+    <tr><td>Kredensial hanya di server (2.5–2.6)</td><td>App ID dan Secret Key hanya di <code>.env</code>; klien tidak pernah menerima token</td></tr>
+    <tr><td>Batas penggunaan API (3.4)</td><td>Cache 30 menit, polling minimal 60 detik, login maksimal sekali per jam</td></tr>
+    <tr><td>Larangan pengujian keamanan (5)</td><td>Tidak ada pemindaian, fuzzing, atau upaya melewati mekanisme keamanan penyedia</td></tr>
+    <tr><td>Persyaratan keamanan hasil karya (7.1)</td><td><code>.env.example</code> tersedia, validasi masukan, tanpa fungsi unggah berkas, tanpa panel admin</td></tr>
+    <tr><td>Komponen open source dan lisensi (10)</td><td>Seluruh komponen berlisensi jelas; daftar pada Bab 11</td></tr>
+    <tr><td>Penggunaan asisten AI (Ketentuan 9)</td><td>Dicatat pada dokumentasi dan halaman Tentang; tim bertanggung jawab penuh atas kode</td></tr>
+</table>
+
+<!-- ==================== 9 ==================== -->
+<h1>9. Keamanan Sistem</h1>
+<ul>
+    <li><strong>Kredensial tidak pernah ke klien.</strong> Autentikasi API hanya dilakukan server; peramban tidak menerima App ID, Secret Key, maupun token.</li>
+    <li><strong>Validasi menyeluruh.</strong> Format URL endpoint, panjang kolom, rentang lintang −90…90 dan bujur −180…180, serta daftar kabupaten.</li>
+    <li><strong>Pembatas laju per IP.</strong> Mencegah pengiriman massal dan spam ke endpoint publik yang tidak memerlukan login.</li>
+    <li><strong>Keunikan langganan melalui hash.</strong> Mencegah duplikasi dan penyalahgunaan endpoint panjang.</li>
+    <li><strong>Tanpa unggahan berkas.</strong> Tidak ada fungsi unggah maupun administrasi, sesuai Ketentuan Teknis 7.1.</li>
+    <li><strong>CSRF.</strong> Seluruh permintaan POST dari halaman memakai token CSRF Laravel.</li>
+    <li><strong>Proxy tepercaya.</strong> <code>trustProxies(at: '*')</code> agar skema HTTPS dikenali saat aplikasi berada di balik tunnel atau hosting.</li>
+    <li><strong>Pemisahan rahasia.</strong> <code>.env</code> diabaikan Git; hanya <code>.env.example</code> berisi nilai contoh.</li>
+</ul>
+
+<!-- ==================== 10 ==================== -->
+<h1>10. Hasil Pengujian dan Kendala Nyata</h1>
+
+<h2>10.1 Yang berhasil diuji</h2>
+<ul>
+    <li>Pemuatan beranda, halaman detail, kamus, dan tentang pada peramban desktop maupun ponsel.</li>
+    <li>Deteksi lokasi GPS dan perhitungan jarak Haversine ke gunung api serta titik kumpul.</li>
+    <li>Pengurutan titik kumpul berdasarkan jarak, dengan penjelasan cakupan wilayah.</li>
+    <li>Checklist kesiapsiagaan tersimpan di perangkat dan indikator progres.</li>
+    <li>PWA: pendaftaran Service Worker, cache offline, dan fallback halaman.</li>
+    <li><strong>Web Push latar belakang: 4 dari 4 perangkat menerima notifikasi</strong> melalui <code>push:send</code>, termasuk saat aplikasi ditutup.</li>
+    <li>Pemilih gunung api dan keadaan kosong yang dijelaskan secara eksplisit.</li>
+</ul>
+
+<h2>10.2 Kendala yang ditemukan dan penanganannya</h2>
+<ol>
+    <li><strong>Resolver cURL gagal pada jaringan pengembangan.</strong> Gejala: <code>cURL error 6: Could not resolve host</code> untuk beberapa host sekaligus, sementara DNS sistem sehat. Penanganan: <code>force_ip_resolve</code> IPv4 dan opsi <code>CURLOPT_RESOLVE</code> opsional. Hasil: pengiriman Web Push berhasil.</li>
+    <li><strong>Sertifikat induk tidak tersedia di PHP.</strong> Gejala: <code>SSL certificate problem: unable to get local issuer certificate</code>. Penanganan: verifikasi SSL dapat diatur melalui <code>MAGMA_VERIFY_SSL</code>; pada produksi diaktifkan kembali dengan CA bundle yang benar.</li>
+    <li><strong>API MAGMA menolak dengan 403.</strong> Dengan kredensial uji, server menjawab <code>401 Invalid app_id or secret_key</code> — membuktikan jaringan dan TLS telah berfungsi. Dengan kredensial tim, server menjawab <code>403 Forbidden</code> disertai pesan "aktivitas mencurigakan". Penanganan: identitas klien diperjelas melalui User-Agent; akses tetap memerlukan persetujuan/whitelist dari penyedia.</li>
+    <li><strong>Endpoint push melebihi 255 karakter.</strong> Gejala: <code>SQLSTATE[22001] Data too long for column 'endpoint_push'</code>. Penanganan: kolom diubah menjadi TEXT dan keunikan dipindah ke hash SHA-256, disertai migrasi dan backfill data lama.</li>
+    <li><strong>Pustaka push v11 tidak memiliki <code>sendNotification()</code>.</strong> Gejala: kegagalan pengiriman. Penanganan: diganti <code>sendOneNotification()</code> dan pembacaan status melalui <code>getResponse()</code>.</li>
+</ol>
+
+<h2>10.3 Cakupan data saat ini</h2>
+<p>Basis data memuat 42 gunung api dari Sumatera hingga Maluku sebagai sebaran lokasi (nama, provinsi, kabupaten, koordinat) — data geografis yang bersifat umum. Level aktivitas, rekomendasi, panduan per level, dan titik kumpul sengaja tidak dikarang: ketiganya menunggu sumber resmi dan data lapangan.</p>
+
+<!-- ==================== 11 ==================== -->
+<h1>11. Komponen Perangkat Lunak dan Lisensi</h1>
+<table>
+    <tr><th>Komponen</th><th>Versi</th><th>Sumber</th><th>Lisensi</th></tr>
+    <tr><td>PHP</td><td>8.3+</td><td>php.net</td><td>PHP License 3.01</td></tr>
+    <tr><td>Laravel Framework</td><td>^13.17</td><td>github.com/laravel/framework</td><td>MIT</td></tr>
+    <tr><td>minishlink/web-push</td><td>^11.0</td><td>github.com/web-push-libs/web-push-php</td><td>MIT</td></tr>
+    <tr><td>Guzzle HTTP Client</td><td>^7</td><td>github.com/guzzle/guzzle</td><td>MIT</td></tr>
+    <tr><td>Tailwind CSS</td><td>3 (CDN)</td><td>tailwindcss.com</td><td>MIT</td></tr>
+    <tr><td>Alpine.js</td><td>3 (CDN)</td><td>alpinejs.dev</td><td>MIT</td></tr>
+    <tr><td>Leaflet.js</td><td>1.9.4</td><td>leafletjs.com</td><td>BSD-2-Clause</td></tr>
+    <tr><td>OpenStreetMap</td><td>—</td><td>openstreetmap.org</td><td>ODbL 1.0</td></tr>
+    <tr><td>MySQL / MariaDB</td><td>8 / 10.x</td><td>mysql.com · mariadb.org</td><td>GPLv2</td></tr>
+    <tr><td>PHPUnit</td><td>^12.5</td><td>phpunit.de</td><td>BSD-3-Clause</td></tr>
+</table>
+<p class="kecil">Daftar versi terkunci tersedia pada <code>composer.lock</code>. Hasil pemindaian kerentanan dependensi dilampirkan terpisah (keluaran <code>composer audit</code>).</p>
+
+<!-- ==================== 12 ==================== -->
+<h1>12. Instalasi, Konfigurasi, dan Penyebaran</h1>
+
+<h2>12.1 Lingkungan lokal</h2>
+<pre>git clone https://github.com/waruvenantius-svg/magma_command.git
+cd magma_command
+composer install
+cp .env.example .env
+php artisan key:generate
+php artisan migrate --seed
+php artisan web-push:vapid-keys
+php artisan optimize:clear
+php artisan serve</pre>
+
+<h2>12.2 Variabel lingkungan penting</h2>
+<table>
+    <tr><th>Variabel</th><th>Kegunaan</th></tr>
+    <tr><td><code>MAGMA_APP_ID</code>, <code>MAGMA_SECRET_KEY</code></td><td>Kredensial API, hanya di server</td></tr>
+    <tr><td><code>MAGMA_API_BASE_URL</code></td><td>Alamat dasar API</td></tr>
+    <tr><td><code>MAGMA_POLL_INTERVAL_SECONDS</code></td><td>Jeda polling, minimal 60</td></tr>
+    <tr><td><code>MAGMA_VERIFY_SSL</code></td><td>Verifikasi sertifikat; aktifkan pada produksi</td></tr>
+    <tr><td><code>MAGMA_CURL_RESOLVE</code></td><td>Opsional, peta IP untuk jaringan dengan resolver bermasalah</td></tr>
+    <tr><td><code>VAPID_PUBLIC_KEY</code>, <code>VAPID_PRIVATE_KEY</code>, <code>VAPID_SUBJECT</code></td><td>Kunci Web Push</td></tr>
+    <tr><td><code>CACHE_STORE</code></td><td>Wajib <code>file</code> atau store yang mendukung lock</td></tr>
+</table>
+
+<h2>12.3 Penyebaran produksi</h2>
+<ol>
+    <li>Arahkan domain ke direktori <code>public/</code>.</li>
+    <li>Set <code>APP_ENV=production</code>, <code>APP_DEBUG=false</code>, <code>APP_URL=https://domain</code>.</li>
+    <li>Jalankan <code>php artisan migrate --force</code> dan <code>php artisan optimize</code>.</li>
+    <li>Aktifkan cron: <code>* * * * * php /path/artisan schedule:run</code>.</li>
+    <li>Pastikan HTTPS aktif sebelum menguji notifikasi — Service Worker dan Push API mensyaratkannya.</li>
+</ol>
+
+<!-- ==================== 13 ==================== -->
+<h1>13. Keberlanjutan dan Pengembangan Lanjutan</h1>
+<ul>
+    <li><strong>Perluasan data.</strong> Struktur siap menampung gempa bumi &amp; tsunami serta gerakan tanah; kamus istilah telah memiliki kategori untuk keduanya.</li>
+    <li><strong>Titik kumpul dari BPBD.</strong> Diperlukan jalur impor terkontrol (berkas CSV) agar pemerintah daerah dapat memasok data posko tanpa menyentuh basis data secara langsung.</li>
+    <li><strong>Pemetaan kode gunung.</strong> Kode internal perlu diselaraskan dengan identitas resmi dari API agar sinkronisasi otomatis berjalan untuk seluruh gunung.</li>
+    <li><strong>Panel terautentikasi.</strong> Bila kelak diperlukan pengelolaan konten edukasi, panel admin harus berada di balik autentikasi sesuai Ketentuan Teknis 7.1.</li>
+    <li><strong>Pemeliharaan.</strong> Seluruh komponen open source sehingga PVMBG dapat memelihara dan mengembangkannya lebih lanjut.</li>
+</ul>
+
+<!-- ==================== 14 ==================== -->
+<h1>14. Lampiran</h1>
+
+<h2>14.1 Struktur direktori utama</h2>
+<pre>app/
+  Console/Commands/    BersihkanDataDemo, SendPushNotification, SyncMagmaData, WebPushVapidKeys
+  Http/Controllers/    MagmaController
+  Models/              GunungApi, LogApiMagma, PanduanBahasaAwam, IstilahKebencanaan,
+                       TitikKumpul, LanggananPush
+  Services/            MagmaService
+database/
+  migrations/          6 tabel + 2 migrasi perbaikan
+  seeders/             DatabaseSeeder, GunungApiNasionalSeeder
+public/                index.php, sw.js, manifest.json, ikon
+resources/views/
+  layouts/app.blade.php
+  magma/               index, detail, kamus, tentang
+routes/                web.php, console.php</pre>
+
+<h2>14.2 Daftar perintah penting</h2>
+<pre>php artisan magma:sync --all
+php artisan push:send "Judul" "Isi pesan" --kabupaten=Ngada
+php artisan magma:bersihkan-demo
+php artisan schedule:work
+php artisan optimize:clear</pre>
+
+<h2>14.3 Pernyataan atribusi</h2>
+<p>Data kebencanaan bersumber dari <strong>MAGMA Indonesia, PVMBG</strong>. Aplikasi ini bukan kanal peringatan resmi PVMBG dan tidak menggunakan logo instansi mana pun. Penjelasan bahasa awam, kamus istilah, dan checklist kesiapsiagaan merupakan materi edukasi aplikasi.</p>
+
+<div class="kotak">
+    <strong>Catatan pengumpulan:</strong> dokumen ini disertai kode sumber pada repositori, video demonstrasi, hasil audit dependensi, dan surat pernyataan pengalihan hak ekonomi yang ditandatangani seluruh anggota tim.
+</div>
+
+</body>
+</html>

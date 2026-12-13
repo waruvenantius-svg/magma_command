@@ -51,6 +51,10 @@ class MagmaService
             // Memaksa IPv4 membuat permintaan keluar tetap berjalan.
             'force_ip_resolve' => 'v4',
             'curl' => $opsiCurl,
+            'headers' => [
+                'User-Agent' => (string) config('services.magma.user_agent', 'MAGMACommand/1.0'),
+                'Accept' => 'application/json',
+            ],
         ]);
     }
 

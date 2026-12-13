@@ -31,15 +31,26 @@ class MagmaController extends Controller
     public function index()
     {
         $daftarGunung = GunungApi::orderBy('nama_gunung')->get();
-        $gunung = $daftarGunung->first();
+
+        // Beranda menampilkan satu gunung fokus; daftar nasional tetap dikirim
+        // seluruhnya agar pencarian gunung terdekat mencakup seluruh Indonesia.
+        $kodeFokus = (string) config('services.aplikasi.gunung_utama', 'INERIE001');
+        $gunung = $daftarGunung->firstWhere('kode_gunung', $kodeFokus) ?? $daftarGunung->first();
 
         // Hanya gunung utama yang ditarik ke API pada setiap muat halaman agar
         // permintaan tetap hemat (aturan: cache wajib, polling >= 3 detik).
         $dataMagma = $gunung ? $this->magma->ambilDataGunung($gunung->kode_gunung) : [];
 
-        $panduan = $gunung
-            ? $gunung->panduanAktif($dataMagma['level_aktivitas'] ?? '')
-            : null;
+        $level = (string) ($dataMagma['level_aktivitas'] ?? '');
+
+        $panduan = $gunung ? $gunung->panduanAktif($level) : null;
+
+        // Panduan edukasi tidak bergantung pada status resmi. Bila level belum
+        // tersedia (API belum tersambung), tampilkan panduan yang ada dengan
+        // label "panduan umum" di antarmuka.
+        if (!$panduan && $gunung) {
+            $panduan = $gunung->panduanAwam()->orderBy('id')->first();
+        }
 
         $titikKumpul = $gunung
             ? $gunung->titikKumpul()->orderBy('nama_lokasi')->get()
@@ -49,6 +60,7 @@ class MagmaController extends Controller
             'gunung' => $gunung,
             'dataMagma' => $dataMagma,
             'panduan' => $panduan,
+            'panduanUmum' => $panduan !== null && $level === '',
             'titikKumpul' => $titikKumpul,
             'daftarGunung' => $daftarGunung,
             'daftarKabupaten' => $this->daftarKabupaten($daftarGunung),
@@ -60,14 +72,24 @@ class MagmaController extends Controller
     {
         $gunung = GunungApi::where('kode_gunung', $kodeGunung)->firstOrFail();
         $dataMagma = $this->magma->ambilDataGunung($kodeGunung);
-        $panduan = $gunung->panduanAktif($dataMagma['level_aktivitas'] ?? '');
-        $titikKumpul = $gunung->titikKumpul()->orderBy('nama_lokasi')->get();
+
+        $level = (string) ($dataMagma['level_aktivitas'] ?? '');
+
+        $panduan = $gunung->panduanAktif($level);
+
+        if (!$panduan) {
+            $panduan = $gunung->panduanAwam()->orderBy('id')->first();
+        }
+
+        $daftarGunung = GunungApi::orderBy('nama_gunung')->get();
 
         return view('magma.detail', [
             'gunung' => $gunung,
             'dataMagma' => $dataMagma,
             'panduan' => $panduan,
-            'titikKumpul' => $titikKumpul,
+            'panduanUmum' => $panduan !== null && $level === '',
+            'titikKumpul' => $gunung->titikKumpul()->orderBy('nama_lokasi')->get(),
+            'petaGunung' => $this->petaGunung($daftarGunung),
         ]);
     }
 
@@ -93,7 +115,15 @@ class MagmaController extends Controller
      */
     private function petaGunung($daftarGunung): array
     {
-        return $daftarGunung->map(function (GunungApi $g) {
+        $kodeFokus = (string) config('services.aplikasi.gunung_utama', 'INERIE001');
+
+        // Gunung fokus di urutan pertama agar peta & daftar terdekat membuka
+        // pada konteks yang benar, bukan pada abjad pertama.
+        $urut = $daftarGunung
+            ->sortBy(fn (GunungApi $g) => $g->kode_gunung === $kodeFokus ? 0 : 1)
+            ->values();
+
+        return $urut->map(function (GunungApi $g) {
             return [
                 'kode' => $g->kode_gunung,
                 'nama' => $g->nama_gunung,

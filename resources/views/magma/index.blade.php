@@ -67,10 +67,17 @@
             <a href="{{ route('magma.detail', $gunung->kode_gunung) }}" class="text-sm text-red-600 hover:underline">Lihat detail &rarr;</a>
         </div>
 
+        <label for="pilihGunungBeranda" class="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1">Pilih gunung api lain</label>
+        <select id="pilihGunungBeranda" class="w-full sm:max-w-md px-3 py-2 border border-gray-300 rounded-lg text-sm bg-white mb-4">
+            @foreach($petaGunung as $g)
+            <option value="{{ $g['url'] }}" @selected($gunung && $g['kode'] === $gunung->kode_gunung)>{{ $g['nama'] }} — {{ $g['kabupaten'] }}</option>
+            @endforeach
+        </select>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div class="kartu-level {{ $kelasLevel }} bg-white p-4 rounded-lg border border-gray-200">
                 <h2 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Level Aktivitas</h2>
-                <p class="text-3xl font-bold uppercase text-gray-800 mt-1">{{ $level !== '' ? strtoupper($level) : 'TIDAK DIKETAHUI' }}</p>
+                <p class="text-3xl font-bold uppercase text-gray-800 mt-1">{{ $level !== '' ? strtoupper($level) : 'BELUM ADA DATA' }}</p>
                 @if($modeDemo)
                 <span class="inline-block mt-2 px-2 py-1 bg-orange-100 text-orange-700 text-xs rounded font-bold">MODE DEMO / CACHE</span>
                 @endif
@@ -234,6 +241,13 @@
             <span class="shrink-0 px-2 py-1 bg-emerald-50 text-emerald-700 text-xs rounded font-semibold border border-emerald-200">Penjelasan edukasi aplikasi</span>
         </div>
 
+        @if($panduanUmum ?? false)
+        <p class="text-xs text-orange-800 bg-orange-50 border border-orange-200 rounded-lg p-2.5 mb-3 leading-relaxed">
+            Panduan umum kesiapsiagaan. Status resmi gunung ini belum tersedia dari MAGMA Indonesia, PVMBG —
+            yang tampil di bawah bukan penyesuaian terhadap level aktivitas terkini.
+        </p>
+        @endif
+
         <h3 class="font-bold text-lg text-red-700 mb-2">{{ $panduan->judul_awam }}</h3>
         <p class="text-gray-700 mb-4 leading-relaxed">{{ $panduan->penjelasan_sederhana }}</p>
 
@@ -265,9 +279,11 @@
     @if($titikKumpul->count() > 0)
     <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-1">Titik Kumpul Terdekat</h2>
-        <p class="text-sm text-gray-600 mb-4">
+        <p class="text-sm text-gray-600 mb-3">
             Urutan otomatis menyesuaikan posisi Anda setelah lokasi terdeteksi. Jarak dihitung dengan rumus Haversine.
         </p>
+
+        <p id="catatan-titik-kumpul" class="hidden text-xs bg-blue-50 border border-blue-200 text-blue-900 rounded-lg p-3 mb-3 leading-relaxed"></p>
 
         <div id="peta-titik-kumpul" class="leaflet-container mb-4"></div>
 
@@ -377,8 +393,12 @@
             batas.push([t.lat, t.lng]);
         });
 
-        if (batas.length > 1) {
-            peta.fitBounds(batas, { padding: [30, 30] });
+        if (batas.length > 1 && batas.length <= 12) {
+            peta.fitBounds(batas, { padding: [30, 30], maxZoom: 11 });
+        } else if (batas.length > 1) {
+            // Cakupan nasional: jangan zoom ke seluruh Indonesia,
+            // tampilkan konteks gunung fokus agar peta tetap terbaca.
+            peta.setView(pusat, 8);
         }
 
         if (posisi) {
@@ -404,7 +424,50 @@
             }).addTo(peta);
         }
 
-        peta.setView([lat, lng], 12);
+        // Zoom ke tingkat wilayah, bukan ke titik tunggal, agar gunung api
+        // di sekitar pengguna tetap terlihat dalam konteks.
+        peta.setView([lat, lng], 7);
+    }
+
+    /**
+     * Menjelaskan wilayah asal daftar titik kumpul. Data titik kumpul saat ini
+     * terikat pada gunung fokus; bila pengguna jauh dari wilayah itu, aplikasi
+     * mengatakannya terus terang alih-alih menyajikan angka tanpa konteks.
+     */
+    function perbaruiCatatanTitikKumpul() {
+        var el = document.getElementById('catatan-titik-kumpul');
+        var fokus = DATA_GUNUNG.length > 0 ? DATA_GUNUNG[0] : null;
+
+        if (!el || !fokus) return;
+
+        var teks = 'Titik kumpul yang terdata saat ini berada di wilayah ' + (fokus.kabupaten || '-') +
+                   ' (Gunung ' + String(fokus.nama || '').replace(/^Gunung\s+/i, '') + ').';
+
+        if (posisi) {
+            var jarakFokus = haversine(posisi.lat, posisi.lng, fokus.lat, fokus.lng);
+            teks += ' Jaraknya ' + formatJarak(jarakFokus) + ' dari posisi Anda.';
+
+            if (jarakFokus > 100) {
+                teks += ' Karena Anda berada di luar wilayah tersebut, daftar ini belum tentu relevan. ' +
+                        'Untuk titik evakuasi setempat, ikuti arahan BPBD kabupaten Anda.';
+            }
+
+            var terdekat = null;
+            DATA_GUNUNG.forEach(function (g) {
+                var d = haversine(posisi.lat, posisi.lng, g.lat, g.lng);
+                if (terdekat === null || d < terdekat.jarak) {
+                    terdekat = { gunung: g, jarak: d };
+                }
+            });
+
+            if (terdekat && terdekat.gunung.kode !== fokus.kode) {
+                teks += ' Gunung api terdekat dari posisi Anda: ' + terdekat.gunung.nama +
+                        ' (' + formatJarak(terdekat.jarak) + ').';
+            }
+        }
+
+        el.textContent = teks;
+        el.classList.remove('hidden');
     }
 
     function cariTitikTerdekat(lat, lng) {
@@ -704,6 +767,7 @@
 
         renderTitikKumpul();
         renderGunungTerdekat();
+        perbaruiCatatanTitikKumpul();
     }
 
     function deteksiPosisi(manual) {
@@ -846,11 +910,19 @@
         muatWilayah();
         muatChecklist();
         renderTitikKumpul();
+        perbaruiCatatanTitikKumpul();
         inisialisasiPeta();
         periksaLangganan();
 
         var tombolUji = document.getElementById('btnUjiNotif');
         if (tombolUji) tombolUji.addEventListener('click', kirimNotifUji);
+
+        var pilihGunung = document.getElementById('pilihGunungBeranda');
+        if (pilihGunung) {
+            pilihGunung.addEventListener('change', function () {
+                if (pilihGunung.value) window.location.href = pilihGunung.value;
+            });
+        }
         window.addEventListener('focus', periksaLangganan);
         window.addEventListener('magma-push-aktif', periksaLangganan);
 
