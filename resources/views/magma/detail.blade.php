@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Detail {{ $gunung->nama_gunung }} - MAGMA Command')
+@section('title', 'Detail ' . $gunung->nama_gunung . ' - MAGMA Command')
 
 @push('styles')
 <style>
@@ -20,6 +20,11 @@
             <p class="text-gray-600 text-sm">{{ $gunung->kabupaten }}, {{ $gunung->provinsi }}</p>
         </div>
         <a href="{{ route('magma.index') }}" class="text-sm text-red-600 hover:underline">&larr; Kembali ke Beranda</a>
+    </div>
+
+    <!-- Jarak dari posisi terakhir pengguna (dihitung di peramban) -->
+    <div id="kartu-jarak" class="hidden bg-blue-50 border border-blue-200 rounded-xl p-4 text-sm text-blue-900">
+        <p id="teks-jarak"></p>
     </div>
 
     <!-- Status -->
@@ -58,7 +63,7 @@
             {!! $dataMagma['rekomendasi_resmi'] ?? 'Tidak ada rekomendasi resmi.' !!}
         </div>
         <p class="text-xs text-gray-500 mt-3">
-            Sumber: {{ $dataMagma['status_cache'] === 'demo' ? 'Cache Terakhir (Mode Demo)' : 'MAGMA Indonesia, PVMBG' }}
+            Sumber: {{ ($dataMagma['status_cache'] ?? '') === 'demo' ? 'Cache Terakhir (Mode Demo)' : 'MAGMA Indonesia, PVMBG' }}
         </p>
     </div>
 
@@ -153,6 +158,39 @@ document.addEventListener('DOMContentLoaded', function() {
     var markerTitik = L.marker([{{ $titik->latitude }}, {{ $titik->longitude }}]).addTo(peta);
     markerTitik.bindPopup('<b>{{ $titik->nama_lokasi }}</b>');
     @endforeach
+
+    // Tampilkan jarak dari posisi terakhir yang tersimpan di perangkat
+    try {
+        var posisi = JSON.parse(localStorage.getItem('magma:posisi') || 'null');
+
+        if (posisi && typeof posisi.lat === 'number' && typeof posisi.lng === 'number') {
+            var R = 6371;
+            var lat1 = posisi.lat, lng1 = posisi.lng;
+            var lat2 = {{ (float) $gunung->latitude }}, lng2 = {{ (float) $gunung->longitude }};
+            var dLat = (lat2 - lat1) * Math.PI / 180;
+            var dLng = (lng2 - lng1) * Math.PI / 180;
+            var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+                    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+                    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+            var jarak = R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+
+            var kartu = document.getElementById('kartu-jarak');
+            var teks = document.getElementById('teks-jarak');
+            var tampil = jarak < 1
+                ? Math.round(jarak * 1000) + ' meter'
+                : jarak.toFixed(1) + ' km';
+
+            teks.textContent = 'Jarak dari lokasi terakhir Anda: ' + tampil +
+                ' (garis lurus). Perbarui lokasi di halaman beranda bila Anda sudah berpindah tempat.';
+            kartu.classList.remove('hidden');
+
+            L.circleMarker([lat1, lng1], {
+                radius: 7, color: '#1e3a8a', weight: 2, fillColor: '#2563eb', fillOpacity: 0.9
+            }).addTo(peta).bindPopup('Lokasi terakhir Anda');
+        }
+    } catch (e) {
+        // abaikan bila penyimpanan peramban tidak tersedia
+    }
 });
 </script>
 @endpush

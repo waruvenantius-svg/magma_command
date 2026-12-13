@@ -23,17 +23,29 @@ Aplikasi Web + Progressive Web App (PWA) untuk masyarakat di wilayah/kabupaten b
 5. `titik_kumpul` — daftar titik kumpul aman
 6. `langganan_push` — subscription Web Push + lokasi pengguna
 
+## Fitur Halaman Masyarakat (12 Desember 2026)
+- **Status gunung api** apa adanya: level, laporan ringkas, rekomendasi resmi, waktu data sumber dan waktu sinkronisasi, plus badge **MODE DEMO / CACHE** ketika API tidak dapat dihubungi.
+- **Dual-context wilayah**: pengguna memilih `kabupaten_saat_ini` (lokasi sekarang) dan `kabupaten_rumah` (wilayah asal keluarga); pilihan disimpan di perangkat dan dikirim bersama langganan push.
+- **Deteksi lokasi & jarak Haversine**: menghitung jarak ke gunung api dan mengurutkan titik kumpul terdekat; mendukung posisi tersimpan (localStorage) dan tombol "Muat Ulang Data".
+- **Gunung api terdekat**: daftar tiga gunung terdekat beserta level aktivitas dan tautan detail.
+- **Titik kumpul + peta Leaflet/OpenStreetMap**: penanda pengguna, gunung api, dan titik kumpul; garis putus-putus ke titik kumpul terdekat.
+- **Panduan bahasa awam + checklist keluarga**: checklist tersimpan di perangkat dengan indikator progres.
+- **Kamus istilah** per kategori (gunung api, gempa & tsunami, gerakan tanah).
+- **Halaman Tentang**: atribusi, alur data, batasan, privasi, dan daftar komponen open source (kesiapan dokumentasi pengumpulan).
+- **PWA offline-first**: Service Worker `network-first` untuk halaman, `cache-first` untuk aset, fallback data terakhir; banner mode offline dan indikator koneksi.
+- **Validasi & rate limit** endpoint publik (`/api/push/subscribe` 10/menit, `/api/push/update-lokasi` 30/menit per IP).
+
 ## Aturan Kepatuhan (Wajib Dipatuhi)
-- [ ] Atribusi "MAGMA Indonesia, PVMBG" di setiap layar
-- [ ] Disclaimer: bukan kanal peringatan resmi PVMBG
-- [ ] Stempel waktu data (waktu_data_magma vs waktu_ambil_terakhir)
-- [ ] Tidak ada logo PVMBG / Badan Geologi / Kementerian ESDM
-- [ ] Status dan rekomendasi apa adanya (tanpa prediksi)
-- [ ] Kredensial hanya di `.env` (masuk `.gitignore`)
-- [ ] Polling ≥ 60 detik, login max 1x per jam
-- [ ] `Cache::lock()` mencegah login ganda
-- [ ] Mode cache/demo saat API tidak aktif
-- [ ] 100% komponen open source
+- [x] Atribusi "MAGMA Indonesia, PVMBG" di setiap layar
+- [x] Disclaimer: bukan kanal peringatan resmi PVMBG
+- [x] Stempel waktu data (waktu_data_magma vs waktu_ambil_terakhir)
+- [x] Tidak ada logo PVMBG / Badan Geologi / Kementerian ESDM
+- [x] Status dan rekomendasi apa adanya (tanpa prediksi)
+- [x] Kredensial hanya di `.env` (masuk `.gitignore`)
+- [x] Polling ≥ 60 detik, login max 1x per jam
+- [x] `Cache::lock()` mencegah login ganda
+- [x] Mode cache/demo saat API tidak aktif
+- [x] 100% komponen open source
 
 ## Instalasi
 
