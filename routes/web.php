@@ -11,4 +11,5 @@ Route::get('/tentang', [MagmaController::class, 'tentang'])->name('magma.tentang
 Route::prefix('api')->group(function () {
     Route::post('/push/subscribe', [MagmaController::class, 'push'])->name('api.push.subscribe');
     Route::post('/push/update-lokasi', [MagmaController::class, 'updateLokasi'])->name('api.push.update-lokasi');
+    Route::post('/push/uji', [MagmaController::class, 'ujiPush'])->name('api.push.uji');
 });

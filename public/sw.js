@@ -10,7 +10,6 @@ const VERSI_CACHE = 'magma-command-v2';
 const KUNCI_CACHE_RUNTIME = 'magma-command-runtime-v2';
 
 const ASET_INTI = [
-    '/',
     '/manifest.json',
     '/favicon.svg',
     '/icon-192.svg',
@@ -27,6 +26,9 @@ self.addEventListener('install', (event) => {
                     console.warn('[SW] Gagal menyimpan aset inti:', url, err.message);
                 }))
             ))
+            .catch((err) => {
+                console.warn('[SW] Cache tidak tersedia saat instalasi:', err.message);
+            })
             .then(() => self.skipWaiting())
     );
 });

@@ -38,11 +38,14 @@ class SendPushNotification extends Command
         foreach ($hasil as $h) {
             if ($h['berhasil']) {
                 $berhasil++;
-            } else {
-                $gagal++;
-                if ($h['status_code'] === 410 || $h['status_code'] === 404) {
-                    LanggananPush::where('endpoint_push', $h['endpoint'])->update(['aktif' => false]);
-                }
+                continue;
+            }
+
+            $gagal++;
+            $this->warn('  gagal: ' . substr($h['endpoint'], 0, 60) . ' (' . ($h['alasan'] ?? '-') . ')');
+
+            if (in_array($h['status_code'], [404, 410], true)) {
+                LanggananPush::where('endpoint_push', $h['endpoint'])->update(['aktif' => false]);
             }
         }
 

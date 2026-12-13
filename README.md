@@ -23,6 +23,10 @@ Aplikasi Web + Progressive Web App (PWA) untuk masyarakat di wilayah/kabupaten b
 5. `titik_kumpul` — daftar titik kumpul aman
 6. `langganan_push` — subscription Web Push + lokasi pengguna
 
+## Dokumentasi Pengumpulan
+Lihat [DOKUMENTASI.md](DOKUMENTASI.md) untuk deskripsi aplikasi, pemanfaatan API MAGMA, petunjuk instalasi,
+daftar komponen & lisensi, hasil audit dependensi, dan catatan penggunaan AI.
+
 ## Fitur Halaman Masyarakat (12 Desember 2026)
 - **Status gunung api** apa adanya: level, laporan ringkas, rekomendasi resmi, waktu data sumber dan waktu sinkronisasi, plus badge **MODE DEMO / CACHE** ketika API tidak dapat dihubungi.
 - **Dual-context wilayah**: pengguna memilih `kabupaten_saat_ini` (lokasi sekarang) dan `kabupaten_rumah` (wilayah asal keluarga); pilihan disimpan di perangkat dan dikirim bersama langganan push.

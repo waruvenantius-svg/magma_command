@@ -12,6 +12,20 @@
 @endpush
 
 @section('content')
+@php
+    $formatWaktu = function ($nilai, string $zona = 'Asia/Jakarta') {
+        if (empty($nilai)) {
+            return 'tidak tersedia';
+        }
+
+        try {
+            $waktu = \Illuminate\Support\Carbon::parse($nilai)->timezone($zona)->locale('id');
+            return $waktu->translatedFormat('d F Y, H.i') . ' ' . ($zona === 'Asia/Jakarta' ? 'WIB' : 'WITA');
+        } catch (\Throwable $e) {
+            return (string) $nilai;
+        }
+    };
+@endphp
 <div class="max-w-4xl mx-auto space-y-6">
 
     <div class="flex justify-between items-start">
@@ -37,12 +51,12 @@
 
             <div class="flex-1 bg-gray-50 p-4 rounded-lg border border-gray-200 grid grid-cols-2 gap-4">
                 <div>
-                    <p class="text-xs font-semibold text-gray-500 uppercase">Waktu Data Sumber</p>
-                    <p class="text-sm text-gray-700 font-mono">{{ $dataMagma['waktu_data_magma'] ?? '-' }}</p>
+                    <p class="text-xs font-semibold text-gray-500 uppercase">Waktu Data Sumber (WIB)</p>
+                    <p class="text-sm text-gray-700">{{ $formatWaktu($dataMagma['waktu_data_magma'] ?? null, 'Asia/Jakarta') }}</p>
                 </div>
                 <div>
-                    <p class="text-xs font-semibold text-gray-500 uppercase">Terakhir Diambil</p>
-                    <p class="text-sm text-gray-700 font-mono">{{ $dataMagma['waktu_ambil_terakhir'] ?? '-' }}</p>
+                    <p class="text-xs font-semibold text-gray-500 uppercase">Terakhir Diambil (WITA)</p>
+                    <p class="text-sm text-gray-700">{{ $formatWaktu($dataMagma['waktu_ambil_terakhir'] ?? null, 'Asia/Makassar') }}</p>
                 </div>
                 @if(isset($dataMagma['mode_demo']) && $dataMagma['mode_demo'])
                 <div class="col-span-2">

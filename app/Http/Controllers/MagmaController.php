@@ -125,7 +125,7 @@ class MagmaController extends Controller
     public function push(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'endpoint_push' => 'required|url|max:500',
+            'endpoint_push' => 'required|url|max:1024',
             'kunci_p256dh' => 'required|string|max:255',
             'kunci_auth' => 'required|string|max:255',
             'kabupaten_saat_ini' => 'nullable|string|max:100',
@@ -149,19 +149,33 @@ class MagmaController extends Controller
             ], 429);
         }
 
-        $langganan = LanggananPush::updateOrCreate(
-            ['endpoint_push' => $request->input('endpoint_push')],
-            [
-                'kunci_p256dh' => $request->input('kunci_p256dh'),
-                'kunci_auth' => $request->input('kunci_auth'),
-                'kabupaten_saat_ini' => $request->input('kabupaten_saat_ini'),
-                'kabupaten_rumah' => $request->input('kabupaten_rumah'),
-                'latitude_terakhir' => $request->input('latitude_terakhir'),
-                'longitude_terakhir' => $request->input('longitude_terakhir'),
-                'waktu_lokasi_terakhir' => now(),
-                'aktif' => true,
-            ]
-        );
+        $endpoint = (string) $request->input('endpoint_push');
+
+        try {
+            $langganan = LanggananPush::updateOrCreate(
+                ['endpoint_push_hash' => hash('sha256', $endpoint)],
+                [
+                    'endpoint_push' => $endpoint,
+                    'kunci_p256dh' => $request->input('kunci_p256dh'),
+                    'kunci_auth' => $request->input('kunci_auth'),
+                    'kabupaten_saat_ini' => $request->input('kabupaten_saat_ini'),
+                    'kabupaten_rumah' => $request->input('kabupaten_rumah'),
+                    'latitude_terakhir' => $request->input('latitude_terakhir'),
+                    'longitude_terakhir' => $request->input('longitude_terakhir'),
+                    'waktu_lokasi_terakhir' => now(),
+                    'aktif' => true,
+                ]
+            );
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'success' => false,
+                'message' => config('app.debug')
+                    ? 'Gagal menyimpan langganan: ' . $e->getMessage()
+                    : 'Gagal menyimpan langganan di server. Silakan coba lagi.',
+            ], 500);
+        }
 
         return response()->json([
             'success' => true,
@@ -173,7 +187,7 @@ class MagmaController extends Controller
     public function updateLokasi(Request $request)
     {
         $validator = Validator::make($request->all(), [
-            'endpoint_push' => 'required|url|max:500',
+            'endpoint_push' => 'required|url|max:1024',
             'latitude_terakhir' => 'required|numeric|between:-90,90',
             'longitude_terakhir' => 'required|numeric|between:-180,180',
             'kabupaten_saat_ini' => 'nullable|string|max:100',
@@ -194,7 +208,7 @@ class MagmaController extends Controller
             ], 429);
         }
 
-        $langganan = LanggananPush::where('endpoint_push', $request->input('endpoint_push'))->first();
+        $langganan = LanggananPush::where('endpoint_push_hash', hash('sha256', (string) $request->input('endpoint_push')))->first();
 
         if (!$langganan) {
             return response()->json([
@@ -219,17 +233,75 @@ class MagmaController extends Controller
     }
 
     /**
+     * Kirim satu notifikasi uji ke langganan yang benar-benar terdaftar pada
+     * perangkat peminta. Dipakai tombol "Kirim Notifikasi Uji".
+     */
+    public function ujiPush(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'endpoint_push' => 'required|url|max:1024',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        if ($this->terlaluSering('push-uji', 3)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Batas 3 notifikasi uji per menit tercapai. Coba lagi sebentar.',
+            ], 429);
+        }
+
+        $langganan = LanggananPush::where('endpoint_push_hash', hash('sha256', (string) $request->input('endpoint_push')))->first();
+
+        if (!$langganan) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Perangkat ini belum terdaftar sebagai penerima notifikasi. Tekan "Aktifkan Notifikasi" terlebih dahulu.',
+            ], 404);
+        }
+
+        $hasil = $this->magma->buatPayloadPush(
+            'Notifikasi Uji — MAGMA Command',
+            'Ini contoh notifikasi. Sumber data: MAGMA Indonesia, PVMBG. Aplikasi ini bukan kanal peringatan resmi PVMBG.',
+            [$langganan],
+            '/'
+        );
+
+        $kirim = $hasil[0] ?? ['berhasil' => false, 'status_code' => 0, 'alasan' => 'Tidak ada laporan pengiriman.'];
+        $berhasil = (bool) ($kirim['berhasil'] ?? false);
+
+        return response()->json([
+            'success' => $berhasil,
+            'message' => $berhasil
+                ? 'Notifikasi uji terkirim. Periksa bilah notifikasi perangkat Anda.'
+                : 'Gagal mengirim notifikasi uji. Pastikan kunci VAPID benar dan aplikasi diakses melalui HTTPS.',
+            'detail' => $kirim,
+        ], $berhasil ? 200 : 502);
+    }
+
+    /**
      * Pembatas laju sederhana per alamat IP untuk endpoint publik tanpa login.
      */
     private function terlaluSering(string $aksi, int $maksimalPerMenit): bool
     {
         $kunci = $aksi . ':' . request()->ip();
 
-        if (RateLimiter::tooManyAttempts($kunci, $maksimalPerMenit)) {
-            return true;
-        }
+        try {
+            if (RateLimiter::tooManyAttempts($kunci, $maksimalPerMenit)) {
+                return true;
+            }
 
-        RateLimiter::hit($kunci, 60);
+            RateLimiter::hit($kunci, 60);
+        } catch (\Throwable $e) {
+            // Cache bermasalah tidak boleh menjatuhkan endpoint publik.
+            report($e);
+            return false;
+        }
 
         return false;
     }

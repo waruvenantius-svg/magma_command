@@ -320,11 +320,16 @@ $response = $this->http->post("{$this->apiBaseUrl}/login/stakeholder", [
         ];
     }
 
-    public function buatPayloadPush(string $judul, string $isi, array $langganan, string $url = '/'): array
+    public function buatPayloadPush(string $judul, string $isi, iterable $langganan, string $url = '/'): array
     {
         $vapidPublicKey = config('services.vapid.public_key');
         $vapidPrivateKey = config('services.vapid.private_key');
         $vapidSubject = config('services.vapid.subject', 'mailto:admin@example.com');
+
+        if (!$vapidPublicKey || !$vapidPrivateKey) {
+            Log::warning('Web Push: kunci VAPID belum diatur, pengiriman dilewati.');
+            return [];
+        }
 
         $auth = [
             'VAPID' => [
@@ -349,20 +354,37 @@ $response = $this->http->post("{$this->apiBaseUrl}/login/stakeholder", [
 
         $hasil = [];
         foreach ($langganan as $sub) {
-            $subscription = Subscription::create([
-                'endpoint' => $sub->endpoint_push,
-                'keys' => [
-                    'p256dh' => $sub->kunci_p256dh,
-                    'auth' => $sub->kunci_auth,
-                ],
-            ]);
+            try {
+                $subscription = Subscription::create([
+                    'endpoint' => $sub->endpoint_push,
+                    'keys' => [
+                        'p256dh' => $sub->kunci_p256dh,
+                        'auth' => $sub->kunci_auth,
+                    ],
+                ]);
 
-            $status = $webPush->sendNotification($subscription, $payload);
-            $hasil[] = [
-                'endpoint' => $sub->endpoint_push,
-                'status_code' => $status->getStatusCode(),
-                'berhasil' => $status->isSuccess(),
-            ];
+                $laporan = $webPush->sendNotification($subscription, $payload);
+                $respons = $laporan->getResponse();
+
+                $hasil[] = [
+                    'endpoint' => $sub->endpoint_push,
+                    'status_code' => $respons ? $respons->getStatusCode() : 0,
+                    'berhasil' => $laporan->isSuccess(),
+                    'alasan' => $laporan->getReason(),
+                ];
+            } catch (\Throwable $e) {
+                Log::error('Web Push: gagal mengirim notifikasi', [
+                    'endpoint' => substr((string) $sub->endpoint_push, 0, 80),
+                    'message' => $e->getMessage(),
+                ]);
+
+                $hasil[] = [
+                    'endpoint' => $sub->endpoint_push,
+                    'status_code' => 0,
+                    'berhasil' => false,
+                    'alasan' => $e->getMessage(),
+                ];
+            }
         }
 
         return $hasil;

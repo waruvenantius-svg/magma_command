@@ -32,6 +32,20 @@
         'lng' => (float) $t->longitude,
         'akses' => $t->keterangan_akses,
     ])->values();
+
+    // Format waktu yang ramah dibaca, dengan zona waktu yang dinyatakan terang-terangan.
+    $formatWaktu = function ($nilai, string $zona = 'Asia/Jakarta') {
+        if (empty($nilai)) {
+            return 'tidak tersedia';
+        }
+
+        try {
+            $waktu = \Illuminate\Support\Carbon::parse($nilai)->timezone($zona)->locale('id');
+            return $waktu->translatedFormat('d F Y, H.i') . ' ' . ($zona === 'Asia/Jakarta' ? 'WIB' : 'WITA');
+        } catch (\Throwable $e) {
+            return (string) $nilai;
+        }
+    };
 @endphp
 
 <div class="space-y-6" id="beranda">
@@ -66,11 +80,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     <div>
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Waktu Data (WIB)</p>
-                        <p class="text-gray-700 font-mono">{{ $dataMagma['waktu_data_magma'] ?? 'tidak tersedia' }}</p>
+                        <p class="text-gray-700">{{ $formatWaktu($dataMagma['waktu_data_magma'] ?? null, 'Asia/Jakarta') }}</p>
                     </div>
                     <div>
-                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Terakhir Disinkronkan</p>
-                        <p class="text-gray-700 font-mono">{{ $dataMagma['waktu_ambil_terakhir'] ?? 'tidak tersedia' }}</p>
+                        <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Terakhir Disinkronkan (WITA)</p>
+                        <p class="text-gray-700">{{ $formatWaktu($dataMagma['waktu_ambil_terakhir'] ?? null, 'Asia/Makassar') }}</p>
                     </div>
                     <div class="sm:col-span-2">
                         <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Sumber</p>
@@ -142,6 +156,28 @@
             di Jawa tetap relevan bagi keselamatan Anda, sementara gunung di kampung halaman tetap penting untuk keluarga.
             Karena itu aplikasi menyimpan dua konteks wilayah sekaligus.
         </div>
+    </div>
+
+    <!-- Notifikasi Web Push -->
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+        <h2 class="text-lg font-bold text-gray-800 mb-1">Notifikasi Web Push</h2>
+        <p class="text-sm text-gray-600 mb-4">
+            Setelah menekan <strong>Aktifkan Notifikasi</strong> di bilah atas, perangkat ini akan menerima pemberitahuan
+            ketika ada pembaruan pada gunung api di wilayah yang Anda pantau — termasuk saat tab ditutup.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3">
+            <button id="btnUjiNotif" disabled
+                    class="bg-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition cursor-not-allowed">
+                Kirim Notifikasi Uji
+            </button>
+            <span id="statusLangganan" class="text-sm text-gray-500" role="status" aria-live="polite">Memeriksa status langganan…</span>
+        </div>
+
+        <p class="mt-3 text-xs text-gray-500 leading-relaxed">
+            Notifikasi uji hanya dikirim ke perangkat ini (bukan disiarkan ke pengguna lain) dan dibatasi tiga kali per menit.
+            Web Push memerlukan HTTPS atau <code class="bg-gray-100 px-1 rounded">localhost</code>, serta dukungan peramban.
+        </p>
     </div>
 
     <!-- Deteksi lokasi -->
@@ -714,6 +750,79 @@
         }, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 });
     }
 
+    /* ---------- Notifikasi uji ---------- */
+
+    function periksaLangganan() {
+        var tombol = document.getElementById('btnUjiNotif');
+        var status = document.getElementById('statusLangganan');
+        if (!tombol || !status) return;
+
+        if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+            status.textContent = 'Peramban ini tidak mendukung Web Push.';
+            return;
+        }
+
+        var siap = (typeof pastikanServiceWorker === 'function')
+            ? pastikanServiceWorker()
+            : navigator.serviceWorker.ready;
+
+        siap
+            .then(function (reg) { return reg.pushManager.getSubscription(); })
+            .then(function (sub) {
+                if (sub) {
+                    tombol.disabled = false;
+                    tombol.className = 'bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                    status.textContent = 'Aktif pada perangkat ini.';
+                    status.className = 'text-sm text-emerald-700 font-medium';
+                } else {
+                    tombol.disabled = true;
+                    tombol.className = 'bg-gray-300 text-gray-600 px-4 py-2 rounded-lg text-sm font-medium transition cursor-not-allowed';
+                    status.textContent = 'Belum aktif. Tekan "Aktifkan Notifikasi" di bilah atas.';
+                    status.className = 'text-sm text-gray-500';
+                }
+            })
+            .catch(function () {
+                status.textContent = 'Status langganan tidak dapat dibaca pada peramban ini.';
+            });
+    }
+
+    function kirimNotifUji() {
+        var tombol = document.getElementById('btnUjiNotif');
+        var teksAsli = tombol ? tombol.innerHTML : '';
+
+        navigator.serviceWorker.ready
+            .then(function (reg) { return reg.pushManager.getSubscription(); })
+            .then(function (sub) {
+                if (!sub) {
+                    alert('Aktifkan notifikasi terlebih dahulu melalui tombol di bilah atas.');
+                    return null;
+                }
+
+                var csrf = document.querySelector('meta[name="csrf-token"]');
+                if (tombol) { tombol.disabled = true; tombol.innerHTML = 'Mengirim...'; }
+
+                return fetch('/api/push/uji', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrf ? csrf.getAttribute('content') : ''
+                    },
+                    body: JSON.stringify({ endpoint_push: sub.endpoint })
+                }).then(function (res) { return res.json(); });
+            })
+            .then(function (data) {
+                if (!data) return;
+                alert(data.message || 'Permintaan selesai.');
+            })
+            .catch(function () {
+                alert('Gagal menghubungi server. Periksa koneksi Anda.');
+            })
+            .finally(function () {
+                if (tombol) { tombol.disabled = false; tombol.innerHTML = teksAsli; }
+            });
+    }
+
     /* ---------- Koneksi & muat ulang ---------- */
 
     function perbaruiStatusKoneksi() {
@@ -738,6 +847,11 @@
         muatChecklist();
         renderTitikKumpul();
         inisialisasiPeta();
+        periksaLangganan();
+
+        var tombolUji = document.getElementById('btnUjiNotif');
+        if (tombolUji) tombolUji.addEventListener('click', kirimNotifUji);
+        window.addEventListener('focus', periksaLangganan);
 
         if (posisi) {
             perbaruiTampilanPosisi();

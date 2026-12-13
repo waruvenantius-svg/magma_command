@@ -14,6 +14,7 @@ class LanggananPush extends Model
 
     protected $fillable = [
         'endpoint_push',
+        'endpoint_push_hash',
         'kunci_p256dh',
         'kunci_auth',
         'kabupaten_saat_ini',

@@ -97,21 +97,65 @@
     @stack('scripts')
 
     <script>
-        // Service Worker registration
-        if ('serviceWorker' in navigator) {
-            navigator.serviceWorker.register('/sw.js')
-                .then(function(reg) {
-                    console.log('SW registered:', reg);
-                })
-                .catch(function(err) {
-                    console.log('SW error:', err);
+        // Pendaftaran Service Worker + status yang bisa dilaporkan ke pengguna
+        var pendaftaranServiceWorker = null;
+        var galatServiceWorker = null;
+
+        function pastikanServiceWorker() {
+            if (!('serviceWorker' in navigator)) {
+                return Promise.reject(new Error('Peramban ini tidak mendukung Service Worker.'));
+            }
+
+            if (!pendaftaranServiceWorker) {
+                pendaftaranServiceWorker = navigator.serviceWorker.register('/sw.js', { scope: '/' })
+                    .then(function (reg) {
+                        console.log('[SW] terdaftar pada scope ' + reg.scope);
+                        return reg;
+                    })
+                    .catch(function (err) {
+                        galatServiceWorker = err;
+                        console.error('[SW] pendaftaran gagal:', err && err.message);
+                        throw err;
+                    });
+            }
+
+            return pendaftaranServiceWorker.then(function (reg) {
+                if (reg.active) return reg;
+
+                var calon = reg.installing || reg.waiting;
+
+                if (!calon) {
+                    return navigator.serviceWorker.ready;
+                }
+
+                return new Promise(function (resolve, reject) {
+                    var selesai = false;
+
+                    calon.addEventListener('statechange', function () {
+                        if (selesai) return;
+
+                        if (calon.state === 'activated') {
+                            selesai = true;
+                            resolve(reg);
+                        }
+
+                        if (calon.state === 'redundant') {
+                            selesai = true;
+                            reject(new Error('Service Worker berhenti dipasang (redundant). Periksa tab Application > Service Workers.'));
+                        }
+                    });
                 });
+            });
         }
+
+        // Daftarkan sejak awal agar siap saat tombol notifikasi ditekan
+        pastikanServiceWorker().catch(function () {});
 
         function daftarPush() {
             const btn = document.querySelector('button[onclick="daftarPush()"]');
             const originalText = btn.innerHTML;
             let timeoutId = null;
+            let berhasilAktivasi = false;
 
             function resetBtn(text, cls) {
                 if (timeoutId) clearTimeout(timeoutId);
@@ -152,13 +196,13 @@
             // Timeout total 15 detik
             timeoutId = setTimeout(() => {
                 resetBtn('Waktu habis', 'bg-orange-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
-                console.error('[Push] Timeout: aktivasi notifikasi melebihi 15 detik');
-            }, 15000);
+                console.error('[Push] Timeout: aktivasi notifikasi melebihi 30 detik');
+            }, 30000);
 
-            // Tunggu service worker aktif (maks 5 detik)
+            // Tunggu service worker aktif (maks 15 detik)
             Promise.race([
-                navigator.serviceWorker.ready,
-                timeoutPromise(5000, 'Timeout: service worker tidak aktif dalam 5 detik')
+                pastikanServiceWorker(),
+                timeoutPromise(15000, 'Service Worker tidak aktif dalam 15 detik')
             ]).then(function(reg) {
                 logStep('Service Worker siap: ' + reg.scope);
                 logStep('Controller: ' + (navigator.serviceWorker.controller ? navigator.serviceWorker.controller.state : 'null'));
@@ -210,27 +254,46 @@
                             longitude_terakhir: posisiTerakhir ? posisiTerakhir.lng : null
                         })
                     }),
-                    timeoutPromise(5000, 'Timeout: fetch ke /api/push/subscribe melebihi 5 detik')
+                    timeoutPromise(20000, 'Timeout: fetch ke /api/push/subscribe melebihi 20 detik')
                 ]);
             }).then(function(res) {
                 logStep('Server response: ' + res.status);
-                if (!res.ok) {
-                    throw new Error('Server merespons ' + res.status);
-                }
-                return res.json();
+
+                return res.json().catch(function() { return {}; }).then(function(data) {
+                    if (!res.ok || !data.success) {
+                        var pesan = (data && data.message) ? data.message : 'Server merespons ' + res.status;
+                        throw new Error(pesan);
+                    }
+                    return data;
+                });
             }).then(function(data) {
                 logStep('Server data: ' + JSON.stringify(data));
                 if (data.success) {
+                    berhasilAktivasi = true;
                     btn.innerHTML = 'Notifikasi Aktif';
                     btn.className = 'bg-green-600 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm';
+                    btn.disabled = false;
                     clearTimeout(timeoutId);
+
+                    // Beri tahu halaman agar status di kartu notifikasi ikut diperbarui
+                    window.dispatchEvent(new Event('magma-push-aktif'));
                 } else {
                     throw new Error(data.message || 'Gagal dari server');
                 }
             }).catch(function(err) {
                 console.error('[Push] Error:', err);
-                resetBtn('Gagal: ' + (err.message || 'unknown'), 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
-                alert('Gagal mengaktifkan notifikasi: ' + err.message);
+
+                var pesan = (err && err.message) || 'unknown';
+                var saran = '';
+
+                if (/insecure|security/i.test(pesan) || !window.isSecureContext) {
+                    saran = '\n\nKemungkinan penyebab: halaman dibuka di jendela privat (Firefox menonaktifkan Service Worker di mode privat) atau bukan HTTPS/localhost.';
+                } else if (/timeout|tidak aktif/i.test(pesan)) {
+                    saran = '\n\nCoba muat ulang halaman sekali (Ctrl+R) agar Service Worker selesai dipasang, lalu tekan tombol lagi.';
+                }
+
+                resetBtn('Gagal: ' + pesan, 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
+                alert('Gagal mengaktifkan notifikasi: ' + pesan + saran);
             }).finally(function() {
                 if (!btn.disabled) return;
                 setTimeout(resetBtn, 2000);
