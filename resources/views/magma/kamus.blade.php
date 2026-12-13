@@ -15,7 +15,7 @@
 <div class="space-y-6">
 
     <!-- Judul Halaman -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h1 class="text-2xl font-bold text-gray-800 mb-2">Kamus Istilah Kebencanaan</h1>
         <p class="text-gray-600 text-sm">
             Penjelasan istilah teknis kebencanaan dalam bahasa sederhana yang mudah dipahami masyarakat.
@@ -24,7 +24,7 @@
     </div>
 
     <!-- Istilah Gunung Api -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-xl font-bold text-gray-800 mb-4">Kategori: Gunung Api</h2>
         <div class="space-y-3">
             @foreach($istilahGunungApi as $istilah)
@@ -41,7 +41,7 @@
     </div>
 
     <!-- Istilah Gempa Bumi & Tsunami -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-xl font-bold text-gray-800 mb-4">Kategori: Gempa Bumi & Tsunami</h2>
         <div class="space-y-3">
             @foreach($istilahGempaTsunami as $istilah)
@@ -58,7 +58,7 @@
     </div>
 
     <!-- Istilah Gerakan Tanah -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-xl font-bold text-gray-800 mb-4">Kategori: Gerakan Tanah</h2>
         <div class="space-y-3">
             @foreach($istilahGerakanTanah as $istilah)

@@ -83,26 +83,57 @@
     <!-- Komponen & lisensi -->
     <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Komponen Open Source</h2>
-        <div class="overflow-x-auto">
-            <table class="min-w-full text-sm divide-y divide-gray-200">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Komponen</th>
-                        <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Kegunaan</th>
-                        <th class="px-3 py-2 text-left text-xs font-semibold text-gray-500 uppercase">Lisensi</th>
-                    </tr>
-                </thead>
-                <tbody class="divide-y divide-gray-100">
-                    <tr><td class="px-3 py-2">Laravel (PHP)</td><td class="px-3 py-2">Kerangka backend, routing, cache, queue</td><td class="px-3 py-2">MIT</td></tr>
-                    <tr><td class="px-3 py-2">Tailwind CSS</td><td class="px-3 py-2">Tata letak dan gaya antarmuka</td><td class="px-3 py-2">MIT</td></tr>
-                    <tr><td class="px-3 py-2">Alpine.js</td><td class="px-3 py-2">Interaksi ringan di sisi klien</td><td class="px-3 py-2">MIT</td></tr>
-                    <tr><td class="px-3 py-2">Leaflet.js</td><td class="px-3 py-2">Peta interaktif</td><td class="px-3 py-2">BSD-2-Clause</td></tr>
-                    <tr><td class="px-3 py-2">OpenStreetMap</td><td class="px-3 py-2">Data dan tile peta</td><td class="px-3 py-2">ODbL</td></tr>
-                    <tr><td class="px-3 py-2">minishlink/web-push</td><td class="px-3 py-2">Pengiriman Web Push (VAPID)</td><td class="px-3 py-2">MIT</td></tr>
-                    <tr><td class="px-3 py-2">MySQL / MariaDB</td><td class="px-3 py-2">Basis data relasional</td><td class="px-3 py-2">GPLv2</td></tr>
-                </tbody>
-            </table>
-        </div>
+        <ul class="divide-y divide-gray-100 text-sm">
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">Laravel (PHP)</p>
+                    <p class="text-xs text-gray-600">Kerangka backend, routing, cache, queue</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">MIT</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">Tailwind CSS</p>
+                    <p class="text-xs text-gray-600">Tata letak dan gaya antarmuka</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">MIT</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">Alpine.js</p>
+                    <p class="text-xs text-gray-600">Interaksi ringan di sisi klien</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">MIT</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">Leaflet.js</p>
+                    <p class="text-xs text-gray-600">Peta interaktif</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">BSD-2-Clause</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">OpenStreetMap</p>
+                    <p class="text-xs text-gray-600">Data dan tile peta</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">ODbL</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">minishlink/web-push</p>
+                    <p class="text-xs text-gray-600">Pengiriman Web Push (VAPID)</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">MIT</span>
+            </li>
+            <li class="py-2.5 flex flex-col sm:flex-row sm:items-start sm:justify-between gap-1">
+                <div class="min-w-0">
+                    <p class="font-medium text-gray-800">MySQL / MariaDB</p>
+                    <p class="text-xs text-gray-600">Basis data relasional</p>
+                </div>
+                <span class="text-xs font-semibold text-gray-700 shrink-0">GPLv2</span>
+            </li>
+        </ul>
         <p class="text-xs text-gray-500 mt-3">
             Daftar lengkap beserta versi tercatat pada <code class="bg-gray-100 px-1 rounded">composer.lock</code> dan
             <code class="bg-gray-100 px-1 rounded">package.json</code> di repositori.

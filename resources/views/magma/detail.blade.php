@@ -28,7 +28,7 @@
 @endphp
 <div class="max-w-4xl mx-auto space-y-6">
 
-    <div class="flex justify-between items-start">
+    <div class="flex flex-wrap justify-between items-start gap-3">
         <div>
             <h1 class="text-2xl font-bold text-gray-800">{{ $gunung->nama_gunung }}</h1>
             <p class="text-gray-600 text-sm">{{ $gunung->kabupaten }}, {{ $gunung->provinsi }}</p>
@@ -42,7 +42,7 @@
     </div>
 
     <!-- Status -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <div class="flex flex-col md:flex-row gap-4 items-end">
             <div class="kartu-level {{ strtolower($dataMagma['level_aktivitas'] ?? '') === 'awas' ? 'kartu-awas' : (strtolower($dataMagma['level_aktivitas'] ?? '') === 'siaga' ? 'kartu-siaga' : 'kartu-waspada') }} bg-white p-4 rounded-lg shadow-sm border border-gray-200">
                 <h3 class="text-xs font-semibold text-gray-500 uppercase tracking-wider">Level Aktivitas</h3>
@@ -71,7 +71,7 @@
     </div>
 
     <!-- Rekomendasi -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Rekomendasi Resmi</h2>
         <div class="bg-amber-50 border border-amber-100 rounded-lg p-5 text-amber-800 text-sm leading-relaxed">
             {!! $dataMagma['rekomendasi_resmi'] ?? 'Tidak ada rekomendasi resmi.' !!}
@@ -83,7 +83,7 @@
 
     <!-- Laporan Asli -->
     @if(!empty($dataMagma['laporan_ringkas_asli']))
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Laporan Ringkas Asli</h2>
         <div class="text-sm text-gray-700 whitespace-pre-line bg-gray-50 p-4 rounded border border-gray-100">
             {!! $dataMagma['laporan_ringkas_asli'] !!}
@@ -93,7 +93,7 @@
 
     <!-- Panduan Bahasa Awam -->
     @if($panduan)
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Panduan Keselamatan (Bahasa Awam)</h2>
         
         <h3 class="font-bold text-lg text-red-700 mb-2">{{ $panduan->judul_awam }}</h3>
@@ -120,32 +120,27 @@
 
     <!-- Titik Kumpul -->
     @if($titikKumpul->count() > 0)
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-4">Titik Kumpul di Sekitar {{ $gunung->nama_gunung }}</h2>
         <div id="peta-detail" class="leaflet-container mb-4"></div>
 
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Nama Lokasi</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Desa / Kecamatan</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Jenis</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Keterangan Akses</th>
-                    </tr>
-                </thead>
-                <tbody class="bg-white divide-y divide-gray-200">
-                    @foreach($titikKumpul as $titik)
-                    <tr>
-                        <td class="px-4 py-3 text-gray-800 font-medium">{{ $titik->nama_lokasi }}</td>
-                        <td class="px-4 py-3 text-gray-600">{{ $titik->desa_kecamatan }}</td>
-                        <td class="px-4 py-3 text-gray-600 capitalize">{{ $titik->jenis_lokasi }}</td>
-                        <td class="px-4 py-3 text-gray-600">{{ $titik->keterangan_akses ?? '-' }}</td>
-                    </tr>
-                    @endforeach
-                </tbody>
-            </table>
-        </div>
+        <ul class="divide-y divide-gray-100">
+            @foreach($titikKumpul as $titik)
+            <li class="py-3">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="min-w-0">
+                        <p class="font-semibold text-gray-800 text-sm">{{ $titik->nama_lokasi }}</p>
+                        <p class="text-xs text-gray-500 mt-0.5 leading-snug">
+                            {{ $titik->desa_kecamatan }} • {{ str_replace('_', ' ', $titik->jenis_lokasi) }}@if($titik->kapasitas_estimasi) • {{ $titik->kapasitas_estimasi }} orang @endif
+                        </p>
+                    </div>
+                </div>
+                @if($titik->keterangan_akses)
+                <p class="text-xs text-gray-500 mt-1">{{ $titik->keterangan_akses }}</p>
+                @endif
+            </li>
+            @endforeach
+        </ul>
     </div>
     @endif
 

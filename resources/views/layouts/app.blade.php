@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>@yield('title', 'MAGMA Command - Kesiapsiagaan Gunung Api')</title>
     <meta name="description" content="Sistem Web & PWA Kesiapsiagaan Masyarakat di Wilayah Berisiko Gunung Api - MAGMA Indonesia, PVMBG">
     <meta name="csrf-token" content="{{ csrf_token() }}">
@@ -30,10 +30,20 @@
     
     <style>
         [x-cloak] { display: none !important; }
-        .leaflet-container { height: 300px; width: 100%; border-radius: 0.75rem; }
+        html { -webkit-text-size-adjust: 100%; }
+        body { overflow-x: hidden; }
+        .leaflet-container { height: 260px; width: 100%; border-radius: 0.75rem; }
+        @media (min-width: 640px) {
+            .leaflet-container { height: 340px; }
+        }
         .badge-level-waspada { background-color: #fbbf24; color: #78350f; }
         .badge-level-siaga { background-color: #f97316; color: #ffffff; }
         .badge-level-awas { background-color: #dc2626; color: #ffffff; }
+        /* Ruang aman untuk perangkat berponi (iPhone/Android modern) */
+        @supports (padding: env(safe-area-inset-bottom)) {
+            body { padding-bottom: env(safe-area-inset-bottom); }
+            nav.utama { padding-top: env(safe-area-inset-top); }
+        }
     </style>
     
     @stack('styles')
@@ -41,25 +51,28 @@
 <body class="bg-gray-50 text-gray-900 font-sans antialiased">
 
     <!-- Navigation / Header -->
-    <nav class="bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16 items-center">
-                <div class="flex items-center gap-2">
-                    <div class="w-8 h-8 rounded-lg bg-red-600 flex items-center justify-center text-white font-bold text-lg">🌋</div>
-                    <span class="font-bold text-lg text-red-700 tracking-tight">MAGMA Command</span>
-                </div>
-                <div class="hidden md:flex items-center gap-6 text-sm text-gray-600">
+    <nav class="utama bg-white border-b border-gray-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-2 h-14 sm:h-16">
+                <a href="{{ route('magma.index') }}" class="flex items-center gap-2 min-w-0">
+                    <div class="w-8 h-8 shrink-0 rounded-lg bg-red-600 flex items-center justify-center text-white font-bold text-lg">🌋</div>
+                    <span class="font-bold text-base sm:text-lg text-red-700 tracking-tight truncate">MAGMA Command</span>
+                </a>
+
+                <div class="hidden lg:flex items-center gap-6 text-sm text-gray-600 shrink-0">
                     <span class="flex items-center gap-1">
                         <span id="indikator-koneksi" class="w-2 h-2 rounded-full bg-green-500"></span>
                         <span id="teks-koneksi">Online</span>
                     </span>
                     <span>Sumber: MAGMA Indonesia, PVMBG</span>
                 </div>
-                <div class="flex items-center gap-3">
-                    <a href="{{ route('magma.kamus') }}" class="text-sm text-gray-600 hover:text-red-600 underline">Kamus Istilah</a>
-                    <a href="{{ route('magma.tentang') }}" class="text-sm text-gray-600 hover:text-red-600 underline hidden sm:inline">Tentang</a>
-                    <button id="btnAktifkanNotif" onclick="daftarPush()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
-                        Aktifkan Notifikasi
+
+                <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+                    <a href="{{ route('magma.kamus') }}" class="text-xs sm:text-sm text-gray-600 hover:text-red-600 underline whitespace-nowrap">Kamus</a>
+                    <a href="{{ route('magma.tentang') }}" class="hidden sm:inline text-xs sm:text-sm text-gray-600 hover:text-red-600 underline whitespace-nowrap">Tentang</a>
+                    <button id="btnAktifkanNotif" onclick="daftarPush()" class="bg-red-600 hover:bg-red-700 text-white px-2.5 sm:px-4 py-2 rounded-lg text-xs sm:text-sm font-medium transition shadow-sm whitespace-nowrap">
+                        <span class="sm:hidden">Notifikasi</span>
+                        <span class="hidden sm:inline">Aktifkan Notifikasi</span>
                     </button>
                 </div>
             </div>
@@ -67,7 +80,7 @@
     </nav>
 
     <!-- Disclaimer Banner (wajib di setiap layar) -->
-    <div class="bg-amber-50 border border-amber-200 text-amber-800 px-4 py-3 text-sm max-w-7xl mx-auto">
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm max-w-7xl mx-auto leading-relaxed">
         <strong class="font-semibold">Disclaimer:</strong> Aplikasi ini <b>bukan</b> kanal peringatan resmi PVMBG. Data sumber: <b>MAGMA Indonesia, PVMBG</b>. Tingkatkan kesiapsiagaan dan ikuti arahan otoritas setempat (BPBD/PVMBG).
     </div>
 
@@ -79,13 +92,13 @@
     @endif
 
     <!-- Main Content -->
-    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+    <main class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6">
         @yield('content')
     </main>
 
     <!-- Footer -->
     <footer class="border-t border-gray-200 bg-white mt-12 py-8">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center text-gray-500 text-sm">
+        <div class="max-w-7xl mx-auto px-3 sm:px-4 lg:px-8 text-center text-gray-500 text-xs sm:text-sm leading-relaxed">
             <p>
                 © {{ now()->year }} MAGMA Command — Aplikasi Web & PWA Kesiapsiagaan Masyarakat.<br>
                 Data kebencanaan dari <strong>MAGMA Indonesia, PVMBG</strong>. Aplikasi ini bukan kanal peringatan resmi PVMBG.<br>
@@ -295,6 +308,7 @@
                 resetBtn('Gagal: ' + pesan, 'bg-red-500 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm');
                 alert('Gagal mengaktifkan notifikasi: ' + pesan + saran);
             }).finally(function() {
+                if (berhasilAktivasi) return; // jangan kembalikan tombol bila sudah aktif
                 if (!btn.disabled) return;
                 setTimeout(resetBtn, 2000);
             });

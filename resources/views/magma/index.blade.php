@@ -58,7 +58,7 @@
 
     <!-- Status gunung api utama -->
     @if($gunung)
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <div class="flex flex-wrap items-start justify-between gap-3 mb-4">
             <div>
                 <h1 class="text-xl font-bold text-gray-800">Status {{ $gunung->nama_gunung }}</h1>
@@ -109,7 +109,7 @@
     @endif
 
     <!-- Wilayah pantauan: kabupaten saat ini & kabupaten rumah -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-1">Wilayah yang Dipantau</h2>
         <p class="text-sm text-gray-600 mb-4">
             Pilih <strong>kabupaten saat ini</strong> (tempat Anda berada sekarang) dan <strong>kabupaten rumah</strong>
@@ -159,7 +159,7 @@
     </div>
 
     <!-- Notifikasi Web Push -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-1">Notifikasi Web Push</h2>
         <p class="text-sm text-gray-600 mb-4">
             Setelah menekan <strong>Aktifkan Notifikasi</strong> di bilah atas, perangkat ini akan menerima pemberitahuan
@@ -181,7 +181,7 @@
     </div>
 
     <!-- Deteksi lokasi -->
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-1">Deteksi Lokasi Anda</h2>
         <p class="text-sm text-gray-600 mb-4">
             Posisi Anda dipakai untuk menghitung jarak ke gunung api dan mengurutkan titik kumpul terdekat.
@@ -220,7 +220,7 @@
 
     <!-- Laporan ringkas asli -->
     @if(!empty($dataMagma['laporan_ringkas_asli']))
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-3">Laporan Ringkas dari Sumber</h2>
         <div class="text-sm text-gray-700 whitespace-pre-line bg-gray-50 p-4 rounded-lg border border-gray-100">{!! $dataMagma['laporan_ringkas_asli'] !!}</div>
     </div>
@@ -228,7 +228,7 @@
 
     <!-- Panduan bahasa awam -->
     @if($panduan)
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <div class="flex items-start justify-between gap-3 mb-3">
             <h2 class="text-lg font-bold text-gray-800">Panduan Keselamatan (Bahasa Awam)</h2>
             <span class="shrink-0 px-2 py-1 bg-emerald-50 text-emerald-700 text-xs rounded font-semibold border border-emerald-200">Penjelasan edukasi aplikasi</span>
@@ -263,7 +263,7 @@
 
     <!-- Titik kumpul + peta -->
     @if($titikKumpul->count() > 0)
-    <div class="bg-white rounded-xl shadow border border-gray-200 p-6">
+    <div class="bg-white rounded-xl shadow border border-gray-200 p-4 sm:p-6">
         <h2 class="text-lg font-bold text-gray-800 mb-1">Titik Kumpul Terdekat</h2>
         <p class="text-sm text-gray-600 mb-4">
             Urutan otomatis menyesuaikan posisi Anda setelah lokasi terdeteksi. Jarak dihitung dengan rumus Haversine.
@@ -271,19 +271,7 @@
 
         <div id="peta-titik-kumpul" class="leaflet-container mb-4"></div>
 
-        <div class="overflow-x-auto">
-            <table class="min-w-full divide-y divide-gray-200 text-sm">
-                <thead class="bg-gray-50">
-                    <tr>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Nama Lokasi</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Desa / Kecamatan</th>
-                        <th class="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase">Jenis</th>
-                        <th class="px-4 py-3 text-right text-xs font-semibold text-gray-500 uppercase">Jarak</th>
-                    </tr>
-                </thead>
-                <tbody id="tabel-titik-kumpul" class="bg-white divide-y divide-gray-200"></tbody>
-            </table>
-        </div>
+        <ul id="daftar-titik-kumpul" class="divide-y divide-gray-100"></ul>
     </div>
     @endif
 
@@ -435,8 +423,8 @@
     /* ---------- Daftar titik kumpul ---------- */
 
     function renderTitikKumpul() {
-        var tbody = document.getElementById('tabel-titik-kumpul');
-        if (!tbody) return;
+        var wadah = document.getElementById('daftar-titik-kumpul');
+        if (!wadah) return;
 
         var daftar = TITIK_KUMPUL.map(function (t) {
             return {
@@ -449,33 +437,44 @@
             daftar.sort(function (a, b) { return a.jarak - b.jarak; });
         }
 
-        tbody.innerHTML = '';
+        wadah.innerHTML = '';
 
         daftar.forEach(function (item) {
             var t = item.data;
-            var tr = document.createElement('tr');
 
-            var tdNama = document.createElement('td');
-            tdNama.className = 'px-4 py-3 text-gray-800 font-medium';
-            tdNama.textContent = t.nama;
+            var li = document.createElement('li');
+            li.className = 'flex items-start justify-between gap-3 py-3';
 
-            var tdDesa = document.createElement('td');
-            tdDesa.className = 'px-4 py-3 text-gray-600';
-            tdDesa.textContent = t.desa || '-';
+            var kiri = document.createElement('div');
+            kiri.className = 'min-w-0';
 
-            var tdJenis = document.createElement('td');
-            tdJenis.className = 'px-4 py-3 text-gray-600 capitalize';
-            tdJenis.textContent = (t.jenis || '-').replace(/_/g, ' ');
+            var nama = document.createElement('p');
+            nama.className = 'font-semibold text-gray-800 text-sm truncate';
+            nama.textContent = t.nama;
+            nama.title = t.nama;
 
-            var tdJarak = document.createElement('td');
-            tdJarak.className = 'px-4 py-3 text-right text-gray-800 font-medium angka';
-            tdJarak.textContent = item.jarak === null ? '-' : formatJarak(item.jarak);
+            var keterangan = [t.desa, (t.jenis || '').replace(/_/g, ' ')];
+            if (t.kapasitas) keterangan.push(t.kapasitas + ' orang');
 
-            tr.appendChild(tdNama);
-            tr.appendChild(tdDesa);
-            tr.appendChild(tdJenis);
-            tr.appendChild(tdJarak);
-            tbody.appendChild(tr);
+            var ket = document.createElement('p');
+            ket.className = 'text-xs text-gray-500 mt-0.5 leading-snug';
+            ket.textContent = keterangan.filter(Boolean).join(' • ');
+
+            kiri.appendChild(nama);
+            kiri.appendChild(ket);
+
+            var kanan = document.createElement('div');
+            kanan.className = 'text-right shrink-0';
+
+            var jarak = document.createElement('p');
+            jarak.className = 'font-bold text-gray-800 text-sm angka';
+            jarak.textContent = item.jarak === null ? '—' : formatJarak(item.jarak);
+
+            kanan.appendChild(jarak);
+
+            li.appendChild(kiri);
+            li.appendChild(kanan);
+            wadah.appendChild(li);
         });
     }
 
@@ -497,10 +496,11 @@
             li.className = 'terdekat-item flex items-center justify-between gap-3 py-3';
 
             var kiri = document.createElement('div');
+            kiri.className = 'min-w-0';
 
             var nama = document.createElement('a');
             nama.href = item.g.url;
-            nama.className = 'font-semibold text-gray-800 hover:text-red-600';
+            nama.className = 'font-semibold text-gray-800 hover:text-red-600 block truncate';
             nama.textContent = item.g.nama;
 
             var ket = document.createElement('p');
@@ -511,7 +511,7 @@
             kiri.appendChild(ket);
 
             var kanan = document.createElement('div');
-            kanan.className = 'text-right';
+            kanan.className = 'text-right shrink-0';
 
             var jarak = document.createElement('p');
             jarak.className = 'font-bold text-red-700 angka';
@@ -852,6 +852,7 @@
         var tombolUji = document.getElementById('btnUjiNotif');
         if (tombolUji) tombolUji.addEventListener('click', kirimNotifUji);
         window.addEventListener('focus', periksaLangganan);
+        window.addEventListener('magma-push-aktif', periksaLangganan);
 
         if (posisi) {
             perbaruiTampilanPosisi();

@@ -30,9 +30,27 @@ class MagmaService
         $this->secretKey = config('services.magma.secret_key');
         $this->apiBaseUrl = rtrim(config('services.magma.api_base_url', 'https://vsi.esdm.go.id/data/api'), '/');
         $this->pollIntervalSeconds = (int) config('services.magma.poll_interval_seconds', 60);
+        // Catatan: CURLOPT_IPRESOLVE tidak boleh ditaruh di sini (dikelola Guzzle
+        // lewat force_ip_resolve). Hanya CURLOPT_RESOLVE yang aman ditambahkan.
+        $opsiCurl = [];
+
+        $petaResolve = trim((string) config('services.magma.curl_resolve', ''));
+
+        if ($petaResolve !== '') {
+            $entri = array_values(array_filter(array_map('trim', explode(',', $petaResolve))));
+
+            if ($entri !== []) {
+                $opsiCurl[CURLOPT_RESOLVE] = $entri;
+            }
+        }
+
         $this->http = new Client([
             'timeout' => 15,
             'verify' => filter_var(config('services.magma.verify_ssl', true), FILTER_VALIDATE_BOOLEAN),
+            // Sebagian jaringan Windows gagal me-resolve host lewat c-ares/IPv6.
+            // Memaksa IPv4 membuat permintaan keluar tetap berjalan.
+            'force_ip_resolve' => 'v4',
+            'curl' => $opsiCurl,
         ]);
     }
 
@@ -339,7 +357,8 @@ $response = $this->http->post("{$this->apiBaseUrl}/login/stakeholder", [
             ],
         ];
 
-        $webPush = new WebPush($auth);
+        // Pakai klien HTTP yang sama (IPv4, timeout, verifikasi SSL) untuk push.
+        $webPush = new WebPush($auth, [], $this->http);
         $payload = json_encode([
             'title' => $judul,
             'body' => $isi,
@@ -363,7 +382,7 @@ $response = $this->http->post("{$this->apiBaseUrl}/login/stakeholder", [
                     ],
                 ]);
 
-                $laporan = $webPush->sendNotification($subscription, $payload);
+                $laporan = $webPush->sendOneNotification($subscription, $payload);
                 $respons = $laporan->getResponse();
 
                 $hasil[] = [
