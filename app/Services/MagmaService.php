@@ -32,7 +32,7 @@ class MagmaService
         $this->pollIntervalSeconds = (int) config('services.magma.poll_interval_seconds', 60);
         $this->http = new Client([
             'timeout' => 15,
-            'verify' => filter_var(env('MAGMA_VERIFY_SSL', 'true'), FILTER_VALIDATE_BOOLEAN),
+            'verify' => filter_var(config('services.magma.verify_ssl', true), FILTER_VALIDATE_BOOLEAN),
         ]);
     }
 

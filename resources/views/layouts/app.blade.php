@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ $title ?? 'MAGMA Command' }} - Kesiapsiagaan Gunung Api</title>
+    <title>@yield('title', 'MAGMA Command - Kesiapsiagaan Gunung Api')</title>
     <meta name="description" content="Sistem Web & PWA Kesiapsiagaan Masyarakat di Wilayah Berisiko Gunung Api - MAGMA Indonesia, PVMBG">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     
     <!-- PWA Manifest -->
     <link rel="manifest" href="/manifest.json">
@@ -49,14 +50,15 @@
                 </div>
                 <div class="hidden md:flex items-center gap-6 text-sm text-gray-600">
                     <span class="flex items-center gap-1">
-                        <span class="w-2 h-2 rounded-full {{ $online ?? true ? 'bg-green-500' : 'bg-gray-400' }}"></span>
-                        Online
+                        <span id="indikator-koneksi" class="w-2 h-2 rounded-full bg-green-500"></span>
+                        <span id="teks-koneksi">Online</span>
                     </span>
                     <span>Sumber: MAGMA Indonesia, PVMBG</span>
                 </div>
                 <div class="flex items-center gap-3">
                     <a href="{{ route('magma.kamus') }}" class="text-sm text-gray-600 hover:text-red-600 underline">Kamus Istilah</a>
-                    <button onclick="daftarPush()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
+                    <a href="{{ route('magma.tentang') }}" class="text-sm text-gray-600 hover:text-red-600 underline hidden sm:inline">Tentang</a>
+                    <button id="btnAktifkanNotif" onclick="daftarPush()" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition shadow-sm">
                         Aktifkan Notifikasi
                     </button>
                 </div>
@@ -176,18 +178,36 @@
             }).then(function(sub) {
                 logStep('Push subscription berhasil: ' + sub.endpoint.substring(0, 60) + '...');
 
+                // Ambil preferensi wilayah & posisi terakhir dari perangkat
+                var kabupatenSaatIni = null;
+                var kabupatenRumah = null;
+                var posisiTerakhir = null;
+
+                try {
+                    kabupatenSaatIni = localStorage.getItem('magma:kabupaten_saat_ini');
+                    kabupatenRumah = localStorage.getItem('magma:kabupaten_rumah');
+                    posisiTerakhir = JSON.parse(localStorage.getItem('magma:posisi') || 'null');
+                } catch (e) {
+                    posisiTerakhir = null;
+                }
+
                 // Kirim ke server (maks 5 detik)
                 return Promise.race([
                     fetch('/api/push/subscribe', {
                         method: 'POST',
                         headers: {
                             'Content-Type': 'application/json',
+                            'Accept': 'application/json',
                             'X-CSRF-TOKEN': '{{ csrf_token() }}'
                         },
                         body: JSON.stringify({
                             endpoint_push: sub.endpoint,
                             kunci_p256dh: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('p256dh')))),
                             kunci_auth: btoa(String.fromCharCode.apply(null, new Uint8Array(sub.getKey('auth')))),
+                            kabupaten_saat_ini: kabupatenSaatIni || null,
+                            kabupaten_rumah: kabupatenRumah || null,
+                            latitude_terakhir: posisiTerakhir ? posisiTerakhir.lat : null,
+                            longitude_terakhir: posisiTerakhir ? posisiTerakhir.lng : null
                         })
                     }),
                     timeoutPromise(5000, 'Timeout: fetch ke /api/push/subscribe melebihi 5 detik')
@@ -224,6 +244,23 @@
             const rawData = window.atob(base64);
             return new Uint8Array([...rawData].map(char => char.charCodeAt(0)));
         }
+
+        // Indikator koneksi global (dipakai di bilah navigasi setiap halaman)
+        (function () {
+            var titik = document.getElementById('indikator-koneksi');
+            var teks = document.getElementById('teks-koneksi');
+            if (!titik || !teks) return;
+
+            function perbarui() {
+                var online = navigator.onLine !== false;
+                titik.className = 'w-2 h-2 rounded-full ' + (online ? 'bg-green-500' : 'bg-gray-400');
+                teks.textContent = online ? 'Online' : 'Offline';
+            }
+
+            perbarui();
+            window.addEventListener('online', perbarui);
+            window.addEventListener('offline', perbarui);
+        })();
     </script>
 </body>
 </html>
